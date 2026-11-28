@@ -163,7 +163,7 @@ def load(con):
                         "industrygrouptype", "salescomm_dollaramount", "findersfee_dollaramount") if c in have]
     for o in con.execute(f"SELECT {', '.join(cols)} FROM offering"):
         offering[o[0]] = dict(o)
-    decisions = {k: v for k, v in load_decisions().items() if v.get("decision") == "confirmed"}
+    decisions = {k: v for k, v in load_decisions(con).items() if v.get("decision") == "confirmed"}
     actions = {a["action_id"]: dict(a) for a in con.execute("SELECT * FROM actions")}
     confirmed: dict[str, list[dict]] = defaultdict(list)
     for (pid, aid), d in decisions.items():
@@ -709,7 +709,7 @@ def fill(template: str, subs: dict) -> str:
 
 def common_subs(con, stats: dict) -> dict:
     bars, axis, rng, unit = weekly_bars(con)
-    fun, flagged = funnel(con, load_decisions())
+    fun, flagged = funnel(con, load_decisions(con))
     first, last = con.execute("SELECT MIN(quarter), MAX(quarter) FROM submission").fetchone()
     years = (int(last[:4]) - int(first[:4]) + 1) if first else 1
     span_title = "A year of private raises." if years <= 2 else f"{years} years of private raises."

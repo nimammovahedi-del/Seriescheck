@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -228,7 +229,7 @@ def main(argv: list[str] | None = None) -> None:
 def write_queue(con) -> None:
     """Write candidates that still need a decision to review/queue.jsonl."""
     REVIEW.mkdir(exist_ok=True)
-    decided = load_decisions()
+    decided = load_decisions(con)
     out = REVIEW / "queue.jsonl"
     n = 0
     with out.open("w") as fh:
@@ -257,7 +258,13 @@ def write_queue(con) -> None:
     print(f"{n} candidates waiting for review in {out}")
 
 
-def load_decisions() -> dict[tuple[str, str], dict]:
+def load_decisions(con=None) -> dict[tuple[str, str], dict]:
+    """Decisions keyed by (person_id, action_id); the last line for a pair wins.
+
+    A person_id is a hash of the person's earliest filing record, so it changes
+    when older filings are loaded. With a database connection, decisions made
+    under an old id are moved to the person who now holds that record.
+    """
     path = REVIEW / "decisions.jsonl"
     out: dict[tuple[str, str], dict] = {}
     if path.exists():
@@ -265,8 +272,24 @@ def load_decisions() -> dict[tuple[str, str], dict]:
             if line.strip():
                 d = json.loads(line)
                 out[(d["person_id"], d["action_id"])] = d   # last decision wins
-    return out
-
+    if con is None or not out:
+        return out
+    known = {r[0] for r in con.execute("SELECT person_id FROM persons")}
+    stale = {pid for pid, _ in out if pid not in known}
+    if not stale:
+        return out
+    alias: dict[str, str] = {}
+    for acc, seq, pid in con.execute("SELECT accessionnumber, seq, person_id FROM person_records"):
+        h = hashlib.sha1(f"{acc}:{seq}".encode()).hexdigest()[:12]
+        if h in stale:
+            alias[h] = pid
+    # Decisions made under a current id win over ones carried over from an old id.
+    moved = {k: d for k, d in out.items() if k[0] not in stale}
+    for (pid, aid), d in out.items():
+        if pid in alias and (alias[pid], aid) not in moved:
+            moved[(alias[pid], aid)] = {**d, "person_id": alias[pid], "former_person_id": pid}
+    print(f"decisions: {len(alias)} of {len(stale)} older person ids carried over to current ids")
+    return moved
 
 if __name__ == "__main__":
     main()
