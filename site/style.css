@@ -60,7 +60,7 @@ section{position:relative}
 .nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:4px;
   width:min(760px,calc(100% - 24px));padding:5px 5px 5px 14px;background:var(--nav);backdrop-filter:blur(10px);border-radius:6px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:19px;letter-spacing:-.03em;margin-right:auto}
-.brand svg{width:26px;height:20px}
+.brand svg{width:26px;height:26px}
 .nav a.link{padding:10px 12px;text-decoration:none;font-size:15px;transition:color .3s var(--ease)}
 .nav a.link:hover{color:var(--blue)}
 .nav .btn{margin-left:6px}
@@ -233,7 +233,6 @@ footer{background:var(--blue);color:#fff;overflow:hidden;padding-top:72px}
   --invert-bg:#0b0d0f; --invert-fg:#fff; --cream:#ebebe5;
 }
 [data-theme=light] .nav{box-shadow:0 0 0 1px var(--line),0 8px 30px rgba(0,0,0,.06)}
-[data-theme=light] .brand svg rect:last-child{fill:var(--fg)}
 [data-theme=light] .search{box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.06)}
 [data-theme=light] .btn-white{background:var(--fg);color:var(--bg)}
 [data-theme=light] .graph text,[data-theme=light] .timeline text{fill:var(--fg2)}

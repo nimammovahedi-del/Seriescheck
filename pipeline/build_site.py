@@ -105,8 +105,7 @@ def bust(html: str) -> str:
     return html
 
 
-MARK = ('<svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><rect width="18" height="5" fill="#1e6ef3"/>'
-        '<rect x="4" y="7.5" width="18" height="5" fill="#1e6ef3"/><rect x="8" y="15" width="18" height="5" fill="#fff"/></svg>')
+MARK = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="6.47,9.5 16,15 16,26 6.47,20.5" fill="currentColor"/><polygon points="25.53,9.5 16,15 16,26 25.53,20.5" fill="#6a7681"/><polygon points="16,4 25.53,9.5 16,15 6.47,9.5" fill="#1e6ef3"/><path d="M12.8 9.6 L15.2 11.3 L19.4 7.9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="square"/></svg>'
 
 NAV = f"""<nav class="nav" aria-label="Main">
   <a class="brand" href="/">{MARK}<span>{SITE_NAME}</span></a>
