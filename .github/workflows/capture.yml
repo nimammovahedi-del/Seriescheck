@@ -1,0 +1,36 @@
+name: Capture design reference
+
+# Screenshots and style notes for a reference site, saved to the design-ref
+# branch. Used to study a design direction; nothing here is served.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Page to capture"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node tools/capture.mjs "${{ github.event.inputs.url }}"
+      - name: Download stylesheets and scripts for study
+        run: python3 tools/fetch_assets.py
+      - name: Save to design-ref
+        run: |
+          git config user.name "seriescheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan design-ref
+          git rm -rq --cached .
+          git add -f ref
+          git commit -qm "Design reference capture"
+          git push -f origin design-ref
