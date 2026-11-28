@@ -86,7 +86,12 @@ def exemptions(v: str | None) -> str:
 
 
 def kind_label(kind: str) -> str:
-    return "Litigation release" if kind == "litigation" else "Administrative proceeding"
+    return {"litigation": "Litigation release", "admin": "Administrative proceeding",
+            "tx": "Texas State Securities Board order"}.get(kind, kind)
+
+
+def kind_short(kind: str) -> str:
+    return {"litigation": "court case", "admin": "SEC order", "tx": "Texas order"}.get(kind, kind)
 
 
 TYPE_LABELS = {
@@ -194,7 +199,7 @@ def social_meta(title: str, desc: str, path: str) -> str:
             f'<meta property="og:url" content="{escape(url)}"><meta property="og:image" content="{SITE_URL}/img/og.png">\n'
             f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n'
             f'<meta name="twitter:card" content="summary_large_image">\n'
-            f'<link rel="alternate" type="application/rss+xml" title="{SITE_NAME}: raised after an SEC action" href="/feed.xml">')
+            f'<link rel="alternate" type="application/rss+xml" title="{SITE_NAME}: raised after an enforcement action" href="/feed.xml">')
 
 
 def page(title: str, body: str, *, description: str = "", path: str = "") -> str:
@@ -323,7 +328,7 @@ def recipients_block(recs: list[dict], recipients: dict, offering: dict, rec_act
         acts = rec_actions.get(recipient_key(e["name"], e["crd"]), [])
         if acts:
             who += "".join(
-                f'<div class="small" style="margin-top:6px"><span class="flag">Reviewed SEC action</span> '
+                f'<div class="small" style="margin-top:6px"><span class="flag">Reviewed enforcement action</span> '
                 f'<a href="{escape(a["url"])}" rel="noopener">{escape(a["release_no"])}</a> · {escape(a["date"])}'
                 f'<div class="muted">{escape(a["decision"].get("reason", ""))}</div></div>' for a in acts)
         rows.append(f"<tr><td>{who}</td><td>{bd}</td><td>{escape(e['place'])}</td><td class='num'>{e['n']}</td></tr>")
@@ -349,13 +354,13 @@ def coraisers_block(pid: str, recs: list[dict], by_acc: dict, persons: dict, con
         q = persons[o]
         name = escape(q["name"])
         href = f"/p/{escape(q['slug'])}/" if o in with_pages else f"/?q={escape(q['name'])}#top"
-        tag = '<span class="flag">Reviewed SEC action</span>' if o in confirmed else ""
+        tag = '<span class="flag">Reviewed enforcement action</span>' if o in confirmed else ""
         cards.append(f'<a class="co{" hot" if o in confirmed else ""}" href="{href}"><b>{name}</b>{tag}'
                      f'<span>{shared[o]} shared filing{"s" if shared[o] != 1 else ""} · {q["n_issuers"]} issuers overall</span></a>')
     note = ""
     if flagged:
         note = (f'<div class="notice" style="margin:0 0 18px"><p>{len(flagged)} of the {len(shared)} people named alongside this person '
-                f'{"has" if len(flagged) == 1 else "have"} a reviewed SEC action of their own. Being named on the same filing '
+                f'{"has" if len(flagged) == 1 else "have"} a reviewed enforcement action of their own. Being named on the same filing '
                 f'means they held a role in the same offering, nothing more.</p></div>')
     more = f'<p class="muted small" style="margin-top:12px">Showing {len(top)} of {len(shared)}.</p>' if len(shared) > len(top) else ""
     return note + f'<div class="cos">{"".join(cards)}</div>' + more
@@ -395,7 +400,7 @@ def timeline_svg(recs: list[dict], acts: list[dict]) -> str:
                      f'<rect x="{xx - 6:.1f}" y="18" width="12" height="12" fill="#1e6ef3"><title>{escape(a["date"])}: SEC {escape(a["release_no"])}</title></rect>')
     legend = ('<g font-family="Geist Mono,monospace" font-size="12" fill="#9aa3ab">'
               f'<rect x="{L}" y="140" width="2" height="10" fill="#fff"/><text x="{L + 10}" y="149">Form D filing</text>'
-              f'<rect x="{L + 130}" y="139" width="10" height="10" fill="#1e6ef3"/><text x="{L + 148}" y="149">Reviewed SEC action</text></g>')
+              f'<rect x="{L + 130}" y="139" width="10" height="10" fill="#1e6ef3"/><text x="{L + 148}" y="149">Reviewed enforcement action</text></g>')
     return (f'<svg class="timeline" viewBox="0 0 {W} {H + 10}" role="img" aria-label="Timeline of filings and SEC actions">'
             + "".join(parts) + legend + "</svg>")
 
@@ -439,7 +444,7 @@ def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pa
     rows = []
     for r in sorted(recs, key=lambda x: x["filing_date"], reverse=True):
         o = offering.get(r["accessionnumber"], {})
-        flag = '<span class="tag">after an SEC action</span>' if after and r["filing_date"] > after else ""
+        flag = '<span class="tag">after an enforcement action</span>' if after and r["filing_date"] > after else ""
         if r.get("form") == "C":
             flag = '<span class="tag gray">Form C crowdfunding</span>' + flag
         issuer = escape(r["issuer"] or "Unknown issuer")
@@ -459,8 +464,8 @@ def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pa
 
 def actions_block(acts: list[dict]) -> str:
     if not acts:
-        return ('<div class="notice"><p>No reviewed SEC action is linked to this person. That is not a clean bill '
-                'of health: state regulators, FINRA and the courts are not checked yet, and links are only published '
+        return ('<div class="notice"><p>No reviewed enforcement action is linked to this person. That is not a clean bill '
+                'of health: most state regulators, FINRA and the criminal courts are not checked yet, and links are only published '
                 'after two reviews.</p></div>')
     items = []
     for a in acts:
@@ -491,7 +496,7 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
                f"{p['first_date'][:4]} to {p['last_date'][:4]}.")
     after = ""
     if n_after:
-        after = (f'<div class="notice"><p>{n_after} of these filings came after the first reviewed SEC action below. '
+        after = (f'<div class="notice"><p>{n_after} of these filings came after the first reviewed enforcement action below. '
                  f'This is a timeline from public records, not a finding. Whether any rule applied depends on the type '
                  f'of action and its date; see the <a href="/method/">method</a>.</p></div>')
     body = f"""<section class="page-head"><div class="wrap">
@@ -503,15 +508,15 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
   <div class="fact"><b>{p['n_filings']}</b><span>Form D filings</span></div>
   <div class="fact"><b>{p['n_issuers']}</b><span>Issuers</span></div>
   <div class="fact"><b>{p['first_date'][:4]}–{p['last_date'][:2 + 2][-2:]}</b><span>Years named</span></div>
-  <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed SEC actions</span></div>
+  <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed enforcement actions</span></div>
 </div>
 {after}
 <div class="tools no-print"><button class="btn btn-line" type="button" data-print>Print this check</button>
 <button class="btn btn-line" type="button" data-csv="filings" data-name="{escape(p['slug'])}-form-d-filings.csv">Download filings (CSV)</button></div>
-<p class="print-only small">Checked {date.today().isoformat()} at {SITE_URL.split('//')[1]}/p/{escape(p['slug'])}/ · Sources: SEC Form D data sets and SEC enforcement records. A link to an SEC action means public records appear to name the same person, not that they did anything wrong in any raise shown.</p>
+<p class="print-only small">Checked {date.today().isoformat()} at {SITE_URL.split('//')[1]}/p/{escape(p['slug'])}/ · Sources: SEC Form D data sets and SEC enforcement records. A link to an enforcement action means public records appear to name the same person, not that they did anything wrong in any raise shown.</p>
 </div></section>
 <section class="block"><div class="wrap"><h2>Timeline</h2>{timeline_svg(recs, acts)}</div></section>
-<section class="block"><div class="wrap"><h2>SEC actions</h2>{actions_block(acts)}</div></section>
+<section class="block"><div class="wrap"><h2>Enforcement actions</h2>{actions_block(acts)}</div></section>
 <section class="block"><div class="wrap"><h2>Issuers</h2>{graph_svg(p['name'], recs, linked, issuer_pages)}</div></section>
 {f'<section class="block"><div class="wrap"><h2>Named alongside</h2>{co_html}</div></section>' if co_html else ''}
 {f'<section class="block"><div class="wrap"><h2>Paid to sell these raises</h2>{rec_html}</div></section>' if rec_html else ''}
@@ -527,7 +532,7 @@ agree and they share an issuer, a street address, or a city and middle initial. 
 def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
     rows = "".join(
         f"<tr><td><a href='/p/{escape(p['slug'])}/'>{escape(p['name'])}</a>"
-        f"{' <span class=tag>reviewed SEC action</span>' if flagged else ''}</td>"
+        f"{' <span class=tag>reviewed enforcement action</span>' if flagged else ''}</td>"
         f"<td class='num'>{p['n_issuers']}</td><td class='num'>{p['first_date'][:4]}–{p['last_date'][:4]}</td></tr>"
         for p, flagged in sorted(people, key=lambda x: (not x[1], x[0]["name"])))
     body = f"""<section class="page-head"><div class="wrap">
@@ -560,7 +565,7 @@ def _num(v) -> float:
 
 
 def after_people(persons: dict, records: dict, confirmed: dict, offering: dict) -> list[dict]:
-    """One entry per person with a reviewed SEC action: the action, and every
+    """One entry per person with a reviewed enforcement action: the action, and every
     Form D filing dated after the first reviewed action."""
     out = []
     for pid, acts in confirmed.items():
@@ -674,9 +679,9 @@ def feed_page(everyone: list[dict]) -> str:
            if any(a.get("label") for e in people for a in e["acts"]) else "")
     body = f"""<section class="page-head"><div class="wrap">
 <div class="crumbs"><a href="/">Seriescheck</a> / After an action</div>
-<span class="label">Raised after an SEC action</span>
+<span class="label">Raised after an enforcement action</span>
 <h1 class="h-l" style="margin-top:18px">Raised again.</h1>
-<p class="lede">People named in a reviewed SEC action who were later named on new Form D filings. A raise after an
+<p class="lede">People named in a reviewed enforcement action who were later named on new Form D filings. A raise after an
 action is not by itself improper; whether Rule 506(d) applied depends on the action, its date and the person's role.</p>
 <div class="facts">
   <div class="fact hl"><b>{len(people)}</b><span>Raised again, of {len(everyone)} with a reviewed action</span></div>
@@ -698,7 +703,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 <form class="filters" data-filters onsubmit="return false">
   <label class="fsearch"><span class="sr">Search</span><input type="search" name="q" placeholder="Search a person, issuer or city" autocomplete="off"></label>
   <div class="seg" role="group" aria-label="Action type">
-    <button type="button" data-kind="" class="on">All</button><button type="button" data-kind="litigation">Court cases</button><button type="button" data-kind="admin">SEC orders</button>
+    <button type="button" data-kind="" class="on">All</button><button type="button" data-kind="litigation">Court cases</button><button type="button" data-kind="admin">SEC orders</button><button type="button" data-kind="tx">Texas orders</button>
   </div>
   <select name="year" aria-label="Year filed"><option value="">Any year</option>{year_opts}</select>
   <select name="min" aria-label="Amount sold"><option value="0">Any amount</option><option value="1000000">$1M+ sold</option><option value="10000000">$10M+ sold</option><option value="100000000">$100M+ sold</option></select>
@@ -710,8 +715,8 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 <div class="empty" data-none hidden>No one matches these filters.</div>
 </div></section>
 <script src="/after.js" defer></script>"""
-    return page(f"Raised after an SEC action | {SITE_NAME}", body, path="/feed/",
-                description="People named in a reviewed SEC action who later raised money again, from SEC Form D filings.")
+    return page(f"Raised after an enforcement action | {SITE_NAME}", body, path="/feed/",
+                description="People named in a reviewed enforcement action who later raised money again, from SEC Form D filings.")
 
 
 # ------------------------------------------------------------------ search
@@ -903,7 +908,7 @@ def common_subs(con, stats: dict) -> dict:
         "N_FILINGS": f"{stats['filings']:,}", "N_PEOPLE": f"{stats['people']:,}",
         "N_ACTIONS": f"{stats['actions']:,}", "N_LINKS": f"{stats['reviewed_matches']:,}",
         "N_CANDIDATES": f"{flagged:,}",
-        "N_LR": f"{kinds.get('litigation', 0):,}", "N_AP": f"{kinds.get('admin', 0):,}",
+        "N_LR": f"{kinds.get('litigation', 0):,}", "N_AP": f"{kinds.get('admin', 0):,}", "N_TX": f"{kinds.get('tx', 0):,}",
     }
 
 
@@ -936,7 +941,7 @@ def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], 
           "filings_after_action", "issuers_after_action", "total_sold_after_usd", "first_raise_after", "latest_raise",
           "years_to_next_raise", "action_label", "rule_506d_type_event"],
          ([e["name"], person_url(e), "; ".join(e["places"][:3]), e["acts"][0]["release_no"], e["acts"][0]["date"],
-           e["acts"][0]["url"], "court case" if e["acts"][0]["kind"] == "litigation" else "SEC order",
+           e["acts"][0]["url"], kind_short(e["acts"][0]["kind"]),
            len(e["raises"]), "; ".join(dict.fromkeys(r["issuer"] for r in e["raises"] if r["issuer"])),
            f"{e['sold']:.0f}", e["raises"][0]["filed"], e["latest"], f"{e['gap']:.1f}",
            TYPE_LABELS.get((e["acts"][0].get("label") or {}).get("type"), ""),
@@ -945,7 +950,7 @@ def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], 
     _csv(DIST / "data" / "reviewed-links.csv",
          ["person", "page", "action", "action_date", "action_type", "action_title", "action_url", "link", "reason", "quote",
           "label", "outcome", "rule_506d_type_event", "rule_506d_note"],
-         ([e["name"], person_url(e), a["release_no"], a["date"], "court case" if a["kind"] == "litigation" else "SEC order",
+         ([e["name"], person_url(e), a["release_no"], a["date"], kind_short(a["kind"]),
            a.get("title") or "", a["url"], a["decision"].get("link", ""), a["decision"].get("reason", ""),
            a["decision"].get("quote", ""), TYPE_LABELS.get((a.get("label") or {}).get("type"), ""),
            OUTCOME_LABELS.get((a.get("label") or {}).get("outcome"), ""),
@@ -958,16 +963,16 @@ def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], 
         when = datetime.fromisoformat(e["filed"]).strftime("%a, %d %b %Y 00:00:00 +0000")
         link = f"{SITE_URL}/p/{e['slug']}/"
         title = f"{e['name']} named on a Form D for {e['issuer']}" if e["issuer"] else f"{e['name']} named on a new Form D"
-        desc = (f"Filed {e['filed']}, {e['gap']} years after SEC action {e['action_no']} ({e['action_date']}). "
+        desc = (f"Filed {e['filed']}, {e['gap']} years after enforcement action {e['action_no']} ({e['action_date']}). "
                 f"A raise after an action is not by itself improper.")
         items.append(f"<item><title>{escape(title)}</title><link>{escape(link)}</link>"
                      f"<guid isPermaLink=\"false\">{escape(e['slug'] + '|' + e['filed'] + '|' + e['issuer'])}</guid>"
                      f"<pubDate>{when}</pubDate><description>{escape(desc)}</description></item>")
     (DIST / "feed.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-        f"<title>{SITE_NAME}: raised after an SEC action</title><link>{SITE_URL}/feed/</link>"
+        f"<title>{SITE_NAME}: raised after an enforcement action</title><link>{SITE_URL}/feed/</link>"
         f'<atom:link href="{SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>'
-        "<description>New SEC Form D filings that name someone linked to a reviewed SEC action.</description>"
+        "<description>New SEC Form D filings that name someone linked to a reviewed enforcement action.</description>"
         f"<language>en-us</language><lastBuildDate>{built}</lastBuildDate>{''.join(items)}</channel></rss>\n")
 
     today = date.today().isoformat()
