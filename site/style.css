@@ -359,3 +359,13 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .table.compact td{padding:9px 8px;font-size:13.5px}.table.compact th{padding:9px 8px}
 .seg button{padding:12px 14px}
 @media (max-width:640px){.filters select{flex:1 1 40%}.seg{flex:1 1 100%}.seg button{flex:1}.act{flex-wrap:wrap}}
+
+/* ---------- co-raisers and recipients ---------- */
+.cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.co{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);padding:16px;text-decoration:none;transition:border-color .3s var(--ease)}
+.co:hover{border-color:var(--blue)}
+.co b{font-weight:500;font-size:17px;letter-spacing:-.02em}
+.co span:last-child{font:400 12px/1.3 var(--mono);color:var(--w50)}
+.co.hot{border-left:3px solid var(--blue)}
+.co .flag{align-self:flex-start}
+.tag.gray{background:var(--w10);color:var(--w50)}

@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from html import escape
 
-from .common import DIST, ROOT, SITE_NAME, db
+from .common import DIST, ROOT, SITE_NAME, db, looks_like_entity
 from .fetch_actions import split_parties
 from .match import core_name, issuer_overlap, load_decisions
 from .resolve import iso
@@ -159,9 +159,10 @@ def page(title: str, body: str, *, description: str = "") -> str:
 
 def load(con):
     offering = {}
-    for o in con.execute("""SELECT accessionnumber, totalofferingamount, totalamountsold,
-                                   federalexemptions_items_list, industrygrouptype
-                            FROM offering"""):
+    have = {r[1] for r in con.execute("PRAGMA table_info(offering)")}
+    cols = [c for c in ("accessionnumber", "totalofferingamount", "totalamountsold", "federalexemptions_items_list",
+                        "industrygrouptype", "salescomm_dollaramount", "findersfee_dollaramount") if c in have]
+    for o in con.execute(f"SELECT {', '.join(cols)} FROM offering"):
         offering[o[0]] = dict(o)
     decisions = {k: v for k, v in load_decisions().items() if v.get("decision") == "confirmed"}
     actions = {a["action_id"]: dict(a) for a in con.execute("SELECT * FROM actions")}
@@ -180,6 +181,95 @@ def person_rows(con):
         records[r["person_id"]].append(dict(r))
     persons = {p["person_id"]: dict(p) for p in con.execute("SELECT * FROM persons")}
     return persons, records
+
+
+def _none(v) -> str:
+    v = (v or "").strip()
+    return "" if v.lower() in ("", "none", "n/a", "na", "0", "-") else v
+
+
+def load_recipients(con) -> dict[str, list[dict]]:
+    """Sales compensation recipients (brokers and finders) by accession number."""
+    out: dict[str, list[dict]] = defaultdict(list)
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name='recipients'").fetchone():
+        return out
+    for r in con.execute("""SELECT accessionnumber, recipientname, recipientcrdnumber, associatedbdname,
+                                   associatedbdcrdnumber, city, stateorcountry FROM recipients"""):
+        name = _none(r["recipientname"])
+        if not name:
+            continue
+        out[r["accessionnumber"]].append({
+            "name": name, "crd": _none(r["recipientcrdnumber"]), "bd": _none(r["associatedbdname"]),
+            "bd_crd": _none(r["associatedbdcrdnumber"]),
+            "place": ", ".join(x for x in (_none(r["city"]), _none(r["stateorcountry"])) if x)})
+    return out
+
+
+def brokercheck(crd: str, firm: bool) -> str:
+    return f"https://brokercheck.finra.org/{'firm' if firm else 'individual'}/summary/{escape(crd)}"
+
+
+def recipients_block(recs: list[dict], recipients: dict, offering: dict) -> str:
+    agg: dict[str, dict] = {}
+    for r in recs:
+        for x in recipients.get(r["accessionnumber"], []):
+            key = (x["crd"] or x["name"].upper())
+            e = agg.setdefault(key, {**x, "n": 0, "issuers": set()})
+            e["n"] += 1
+            e["issuers"].add(r["issuer"] or "")
+    comm = sum(_num(offering.get(r["accessionnumber"], {}).get("salescomm_dollaramount")) for r in recs)
+    fees = sum(_num(offering.get(r["accessionnumber"], {}).get("findersfee_dollaramount")) for r in recs)
+    totals = (f'<div class="facts" style="margin:0 0 18px"><div class="fact"><b>{money(str(comm)) if comm else "$0"}</b><span>Sales commissions reported</span></div>'
+              f'<div class="fact"><b>{money(str(fees)) if fees else "$0"}</b><span>Finder fees reported</span></div>'
+              f'<div class="fact"><b>{len(agg)}</b><span>Brokers and finders named</span></div></div>')
+    if not agg:
+        return totals + '<p class="muted">None of these filings name a broker or finder who was paid to sell the offering.</p>'
+    rows = []
+    for e in sorted(agg.values(), key=lambda e: (-e["n"], e["name"]))[:40]:
+        firm = (e["crd"] and e["crd"] == e["bd_crd"]) or looks_like_entity(e["name"])
+        who = escape(e["name"])
+        if e["crd"]:
+            who = f'<a href="{brokercheck(e["crd"], firm)}" rel="noopener">{who}</a> <span class="muted small mono">CRD {escape(e["crd"])}</span>'
+        else:
+            who += ' <span class="tag gray">no CRD listed</span>'
+        bd = ""
+        if e["bd"] and e["bd"].upper() != e["name"].upper():
+            bd = escape(e["bd"])
+            if e["bd_crd"]:
+                bd = f'<a href="{brokercheck(e["bd_crd"], True)}" rel="noopener">{bd}</a>'
+        rows.append(f"<tr><td>{who}</td><td>{bd}</td><td>{escape(e['place'])}</td><td class='num'>{e['n']}</td></tr>")
+    return (totals + '<div class="scroll-x"><table class="table"><thead><tr><th>Paid to</th><th>Broker-dealer</th><th>Location</th>'
+            f'<th>Filings</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+            '<p class="muted small" style="margin-top:14px;max-width:52em">From the "sales compensation" part of Form D. A CRD number '
+            'is FINRA\'s registration ID; follow the link to check it on BrokerCheck. "No CRD listed" means the filer gave none, '
+            'which can happen for foreign firms or people not registered as brokers.</p>')
+
+
+def coraisers_block(pid: str, recs: list[dict], by_acc: dict, persons: dict, confirmed: dict, with_pages: set) -> str:
+    shared: Counter = Counter()
+    for r in recs:
+        for other in by_acc.get(r["accessionnumber"], ()):
+            if other != pid:
+                shared[other] += 1
+    if not shared:
+        return '<p class="muted">No one else is named on these filings.</p>'
+    flagged = [o for o in shared if o in confirmed]
+    top = sorted(shared, key=lambda o: (o not in confirmed, -shared[o], persons[o]["name"]))[:24]
+    cards = []
+    for o in top:
+        q = persons[o]
+        name = escape(q["name"])
+        href = f"/p/{escape(q['slug'])}/" if o in with_pages else f"/?q={escape(q['name'])}#top"
+        tag = '<span class="flag">Reviewed SEC action</span>' if o in confirmed else ""
+        cards.append(f'<a class="co{" hot" if o in confirmed else ""}" href="{href}"><b>{name}</b>{tag}'
+                     f'<span>{shared[o]} shared filing{"s" if shared[o] != 1 else ""} · {q["n_issuers"]} issuers overall</span></a>')
+    note = ""
+    if flagged:
+        note = (f'<div class="notice" style="margin:0 0 18px"><p>{len(flagged)} of the {len(shared)} people named alongside this person '
+                f'{"has" if len(flagged) == 1 else "have"} a reviewed SEC action of their own. Being named on the same filing '
+                f'means they held a role in the same offering, nothing more.</p></div>')
+    more = f'<p class="muted small" style="margin-top:12px">Showing {len(top)} of {len(shared)}.</p>' if len(shared) > len(top) else ""
+    return note + f'<div class="cos">{"".join(cards)}</div>' + more
 
 
 # ------------------------------------------------------------------ graphics
@@ -292,7 +382,8 @@ def actions_block(acts: list[dict]) -> str:
     return "".join(items)
 
 
-def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, issuer_pages: set[str]) -> str:
+def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, issuer_pages: set[str],
+                co_html: str = "", rec_html: str = "") -> str:
     first_action = acts[0]["date"] if acts else None
     places = json.loads(p["places"])
     n_after = sum(1 for r in recs if first_action and r["filing_date"] > first_action)
@@ -323,6 +414,8 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
 <section class="block"><div class="wrap"><h2>Timeline</h2>{timeline_svg(recs, acts)}</div></section>
 <section class="block"><div class="wrap"><h2>SEC actions</h2>{actions_block(acts)}</div></section>
 <section class="block"><div class="wrap"><h2>Issuers</h2>{graph_svg(p['name'], recs, linked, issuer_pages)}</div></section>
+{f'<section class="block"><div class="wrap"><h2>Named alongside</h2>{co_html}</div></section>' if co_html else ''}
+{f'<section class="block"><div class="wrap"><h2>Paid to sell these raises</h2>{rec_html}</div></section>' if rec_html else ''}
 <section class="block"><div class="wrap"><h2>Form D filings that name this person</h2>
 {filings_table(recs, offering, first_action, issuer_pages)}
 <p class="muted small" style="margin-top:22px;max-width:52em">Form D is filed by the company, not by the person, and the SEC
@@ -560,26 +653,37 @@ def write_shards(entries) -> int:
 
 # ------------------------------------------------------------------ home
 
-def weekly_bars(con) -> tuple[str, str, str]:
-    weeks: Counter = Counter()
+def weekly_bars(con) -> tuple[str, str, str, str]:
+    """Filing counts per week (up to two years of data) or per quarter (longer)."""
+    days = []
     for (d,) in con.execute("SELECT filing_date FROM submission"):
         s = iso(d or "")
         if len(s) == 10:
-            t = date.fromisoformat(s)
-            weeks[t - timedelta(days=t.weekday())] += 1
-    if not weeks:
-        return "", "", ""
-    keys = sorted(weeks)
-    # Drop a partial last week so the chart doesn't end in a false dip.
-    if len(keys) > 2 and weeks[keys[-1]] < 0.5 * weeks[keys[-2]]:
+            days.append(date.fromisoformat(s))
+    if not days:
+        return "", "", "", "week"
+    span = (max(days) - min(days)).days
+    unit = "week" if span <= 731 else "quarter"
+    buckets: Counter = Counter()
+    for t in days:
+        k = t - timedelta(days=t.weekday()) if unit == "week" else date(t.year, 3 * ((t.month - 1) // 3) + 1, 1)
+        buckets[k] += 1
+    keys = sorted(buckets)
+    # Drop a partial last bucket so the chart doesn't end in a false dip.
+    if len(keys) > 2 and buckets[keys[-1]] < 0.5 * buckets[keys[-2]]:
         keys = keys[:-1]
-    top = max(weeks[k] for k in keys)
+    top = max(buckets[k] for k in keys)
+
+    def label(k):
+        return f"Week of {k:%b %-d, %Y}" if unit == "week" else f"Q{(k.month - 1) // 3 + 1} {k.year}"
+    delay = 12 if unit == "week" else 8
     bars = "".join(
-        f'<div style="height:{100 * weeks[k] / top:.1f}%;transition-delay:{i * 12}ms" data-t="Week of {k:%b %-d, %Y}: {weeks[k]:,}"></div>'
+        f'<div style="height:{100 * buckets[k] / top:.1f}%;transition-delay:{i * delay}ms" data-t="{label(k)}: {buckets[k]:,}"></div>'
         for i, k in enumerate(keys))
-    axis = f"<span>{keys[0]:%b %Y}</span><span>{keys[len(keys) // 2]:%b %Y}</span><span>{keys[-1]:%b %Y}</span>"
-    rng = f"{keys[0]:%b %Y} to {keys[-1]:%b %Y}"
-    return bars, axis, rng
+    fmt = "%b %Y" if unit == "week" else "%Y"
+    axis = f"<span>{keys[0]:{fmt}}</span><span>{keys[len(keys) // 2]:{fmt}}</span><span>{keys[-1]:{fmt}}</span>"
+    rng = f"{min(days):%b %Y} to {max(days):%b %Y}"
+    return bars, axis, rng, unit
 
 
 def funnel(con, decisions: dict) -> tuple[str, int]:
@@ -605,11 +709,15 @@ def fill(template: str, subs: dict) -> str:
 
 
 def common_subs(con, stats: dict) -> dict:
-    bars, axis, rng = weekly_bars(con)
+    bars, axis, rng, unit = weekly_bars(con)
     fun, flagged = funnel(con, load_decisions())
+    first, last = con.execute("SELECT MIN(quarter), MAX(quarter) FROM submission").fetchone()
+    years = (int(last[:4]) - int(first[:4]) + 1) if first else 1
+    span_title = "A year of private raises." if years <= 2 else f"{years} years of private raises."
     kinds = dict(con.execute("SELECT kind, COUNT(*) FROM actions GROUP BY kind").fetchall())
     return {
         "NAV": NAV, "FOOTER": FOOTER, "BARS": bars, "AXIS": axis, "RANGE": escape(rng), "FUNNEL": fun,
+        "UNIT": unit, "SPAN_TITLE": span_title, "START": escape(rng.split(" to ")[0]) if rng else "",
         "N_FILINGS": f"{stats['filings']:,}", "N_PEOPLE": f"{stats['people']:,}",
         "N_ACTIONS": f"{stats['actions']:,}", "N_LINKS": f"{stats['reviewed_matches']:,}",
         "N_CANDIDATES": f"{flagged:,}",
@@ -653,11 +761,19 @@ def main() -> None:
         not any(f for _, f in kv[1]["people"].values()), -len(kv[1]["people"])))
     issuer_pages = {cik for cik, _ in ranked_issuers[:max(budget, 0)]}
 
+    by_acc: dict[str, list[str]] = defaultdict(list)
+    for pid, recs in records.items():
+        for r in recs:
+            by_acc[r["accessionnumber"]].append(pid)
+    recipients = load_recipients(con)
     for pid in with_pages:
         p = persons[pid]
         d = DIST / "p" / p["slug"]
         d.mkdir(parents=True)
-        (d / "index.html").write_text(person_page(p, records[pid], confirmed.get(pid, []), offering, issuer_pages))
+        (d / "index.html").write_text(person_page(
+            p, records[pid], confirmed.get(pid, []), offering, issuer_pages,
+            co_html=coraisers_block(pid, records[pid], by_acc, persons, confirmed, with_pages),
+            rec_html=recipients_block(records[pid], recipients, offering)))
     for cik, info in ranked_issuers[:max(budget, 0)]:
         d = DIST / "i" / str(int(cik))
         d.mkdir(parents=True)

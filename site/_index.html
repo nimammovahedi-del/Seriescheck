@@ -46,7 +46,7 @@
 </section>
 
 <section class="tiles" aria-label="Seriescheck in numbers">
-  <div class="tile" data-reveal><span class="num" data-scramble>{{N_FILINGS}}</span><span class="cap">Form D filings in the last year</span></div>
+  <div class="tile" data-reveal><span class="num" data-scramble>{{N_FILINGS}}</span><span class="cap">Form D filings since {{START}}</span></div>
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_PEOPLE}}</span><span class="cap">People named on them</span></div>
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_ACTIONS}}</span><span class="cap">SEC actions checked</span></div>
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_LINKS}}</span><span class="cap">Links that passed two reviews</span></div>
@@ -72,10 +72,10 @@
 <section class="pad" id="data">
   <div class="wrap">
     <span class="label rv">The data</span>
-    <h2 class="h-l rv d1" style="margin-top:18px">A year of private raises.</h2>
+    <h2 class="h-l rv d1" style="margin-top:18px">{{SPAN_TITLE}}</h2>
     <div class="chart-grid">
       <div class="panel rv" data-reveal>
-        <h3>Form D filings per week</h3>
+        <h3>Form D filings per {{UNIT}}</h3>
         <p class="sub">{{RANGE}} · new notices and amendments</p>
         <div class="bars">{{BARS}}</div>
         <div class="axis">{{AXIS}}</div>
