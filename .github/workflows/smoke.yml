@@ -27,6 +27,10 @@ jobs:
             code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path")
             echo "$code $path" | tee -a sample/status.txt
           done
+          for path in / /method/ /style.css /no-such-page; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://seriescheck.pages.dev$path")
+            echo "$code pages.dev$path" | tee -a sample/status.txt
+          done
           curl -sf "$SITE/" -o sample/index.html
           curl -sf "$SITE/feed/" -o sample/feed.html
           curl -sf "$SITE/style.css" -o sample/style.css
