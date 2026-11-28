@@ -1,0 +1,50 @@
+name: Check live site
+
+# Fetches a few pages from the live site and saves copies to the
+# site-sample branch, so the deployed output can be checked by hand.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build data and site"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://seriescheck.immigration-605.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pages
+        run: |
+          set -e
+          mkdir -p sample/p sample/search
+          for path in / /method/ /feed/ /search/index.json /stats.json /no-such-page; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path")
+            echo "$code $path" | tee -a sample/status.txt
+          done
+          curl -sf "$SITE/" -o sample/index.html
+          curl -sf "$SITE/feed/" -o sample/feed.html
+          curl -sf "$SITE/style.css" -o sample/style.css
+          curl -sf "$SITE/search.js" -o sample/search.js
+          curl -sf "$SITE/search/index.json" -o sample/search/index.json
+          first=$(python3 -c "import json;print(json.load(open('sample/search/index.json'))[len(json.load(open('sample/search/index.json')))//2])")
+          curl -sf "$SITE/search/$first.json" -o "sample/search/$first.json"
+          slug=$(python3 -c "import json,sys;d=json.load(open('sample/search/$first.json'));print(next(r[6] for r in d if r[6]))" || true)
+          [ -n "$slug" ] && curl -sf "$SITE/p/$slug/" -o sample/p/person.html
+          grep -q '^200 /$' sample/status.txt
+          grep -q '^404 /no-such-page$' sample/status.txt
+      - name: Save sample
+        if: always()
+        run: |
+          git config user.name "seriescheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan site-sample
+          git rm -rq --cached .
+          git add -f sample
+          git commit -qm "Live site sample $(date -u +%FT%TZ)"
+          git push -f origin site-sample
