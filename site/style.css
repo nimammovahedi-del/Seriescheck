@@ -394,3 +394,12 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
   svg text{fill:#000}
   .tk,.nd{fill:#000!important}
 }
+
+/* ---------- action labels ---------- */
+.chips.lab{margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:4px}
+.chips.lab i{font-style:normal;font:400 12px/1 var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:2px;color:var(--fg2)}
+.action .sum{margin:8px 0;color:var(--fg2);max-width:52em}
+.r506{margin:10px 0;padding:10px 12px;background:var(--notice);border-left:3px solid var(--blue)}
+.r506 .flag{margin-right:6px}
+.act em{font-style:normal;font:500 11px/1 var(--mono);color:#fff;background:var(--blue);padding:3px 5px;border-radius:2px;margin-left:4px}
+.filters .chk{display:flex;align-items:center;gap:8px;font-size:14px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:var(--panel);white-space:nowrap}

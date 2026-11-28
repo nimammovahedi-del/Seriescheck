@@ -16,14 +16,14 @@
   const val = (n) => form.elements[n].value;
   function apply() {
     const words = val("q").toLowerCase().split(/\s+/).filter(Boolean);
-    const year = val("year"), min = +val("min"), sort = val("sort");
+    const year = val("year"), min = +val("min"), sort = val("sort"), r506 = form.elements.r506 && form.elements.r506.checked;
     let shown = 0;
     for (const c of cards) {
       const d = c.dataset;
       const ok = words.every((w) => d.q.includes(w)) &&
         (!kind || d.kind.split(" ").includes(kind)) &&
         (!year || d.years.split(" ").includes(year)) &&
-        +d.sold >= min;
+        +d.sold >= min && (!r506 || d.r506 === "1");
       c.hidden = !ok; if (ok) shown++;
     }
     const key = {

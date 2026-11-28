@@ -89,6 +89,51 @@ def kind_label(kind: str) -> str:
     return "Litigation release" if kind == "litigation" else "Administrative proceeding"
 
 
+TYPE_LABELS = {
+    "civil_complaint": "Lawsuit filed", "court_judgment": "Court judgment", "cease_and_desist": "Cease-and-desist order",
+    "bar_or_suspension": "Industry bar or suspension", "trading_suspension": "Trading suspension",
+    "stop_order": "Stop order", "dismissal_or_win": "Dismissed or won by defendant",
+    "criminal_parallel": "Parallel criminal case", "other": "Other",
+}
+OUTCOME_LABELS = {"alleged": "Allegations, not resolved in this release", "settled": "Settled",
+                  "judgment_contested": "Decided after contest or default", "dismissed": "Dismissed", "other": ""}
+RELIEF_LABELS = {
+    "injunction": "Injunction", "cease_and_desist": "Cease-and-desist", "industry_bar": "Industry bar",
+    "penny_stock_bar": "Penny stock bar", "officer_director_bar": "Officer and director bar",
+    "disgorgement": "Disgorgement", "civil_penalty": "Civil penalty", "conduct_based_injunction": "Conduct-based injunction",
+    "asset_freeze": "Asset freeze", "suspension_102e": "Rule 102(e) suspension",
+}
+
+
+def load_labels() -> dict[str, dict]:
+    """Action type and outcome labels (review/action_labels.jsonl), checked twice like links."""
+    path = ROOT / "review" / "action_labels.jsonl"
+    out = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if line.strip():
+                d = json.loads(line)
+                out[d["action_id"]] = d
+    return out
+
+
+def label_html(a: dict) -> str:
+    lab = a.get("label")
+    if not lab:
+        return ""
+    chips = [TYPE_LABELS.get(lab.get("type"), "")]
+    chips.append(OUTCOME_LABELS.get(lab.get("outcome"), ""))
+    chips += [RELIEF_LABELS.get(r, "") for r in lab.get("relief") or []]
+    chips_html = "".join(f"<i>{escape(c)}</i>" for c in chips if c)
+    flag = ""
+    if lab.get("rule_506d_type"):
+        flag = (f'<div class="r506"><span class="flag">Rule 506(d)-type event</span> {escape(lab.get("rule_506d_note", ""))}'
+                f'<div class="muted small">An event of a kind listed in the bad actor rule. Whether it disqualified any '
+                f'offering depends on its date, its terms and the person\'s role; we don\'t decide that.</div></div>')
+    summary = f'<p class="sum">{escape(lab["summary"])}</p>' if lab.get("summary") else ""
+    return f'<div class="chips lab">{chips_html}</div>{summary}{flag}'
+
+
 # ------------------------------------------------------------------ shell
 
 @functools.lru_cache(maxsize=1)
@@ -189,7 +234,8 @@ def load(con):
                              "totalamountsold": "", "federalexemptions_items_list": "REGCF",
                              "cf_compensation": comp or ""}
     decisions = {k: v for k, v in load_decisions(con).items() if v.get("decision") == "confirmed"}
-    actions = {a["action_id"]: dict(a) for a in con.execute("SELECT * FROM actions")}
+    labels = load_labels()
+    actions = {a["action_id"]: {**dict(a), "label": labels.get(a["action_id"])} for a in con.execute("SELECT * FROM actions")}
     confirmed: dict[str, list[dict]] = defaultdict(list)
     for (pid, aid), d in decisions.items():
         if aid in actions:
@@ -421,7 +467,7 @@ def actions_block(acts: list[dict]) -> str:
         d = a["decision"]
         items.append(
             f'<div class="action"><div class="when">{escape(a["date"])} · {kind_label(a["kind"])} {escape(a["release_no"])}</div>'
-            f'<h3>{escape(a["respondents"])}</h3>'
+            f'<h3>{escape(a["respondents"])}</h3>{label_html(a)}'
             f'<a class="src" href="{escape(a["url"])}" rel="noopener">Read the SEC record →</a>'
             f'<div class="why"><b>Why this is linked:</b> {escape(d.get("reason", ""))}</div></div>')
     return "".join(items)
@@ -560,12 +606,14 @@ def mini_timeline(e: dict) -> str:
 
 def after_card(e: dict) -> str:
     kinds = sorted({a["kind"] for a in e["acts"]})
+    r506 = any((a.get("label") or {}).get("rule_506d_type") for a in e["acts"])
     years = sorted({r["filed"][:4] for r in e["raises"]})
     issuers = " ".join(r["issuer"] for r in e["raises"])
     q = " ".join([e["name"], issuers, " ".join(e["places"])]).lower()
     acts = "".join(
         f'<a class="act" href="{escape(a["url"])}" rel="noopener"><b>{escape(a["date"])}</b> {kind_label(a["kind"])} '
-        f'{escape(a["release_no"])} <span>→</span></a>' for a in e["acts"])
+        f'{escape(a["release_no"])}{" · " + escape(TYPE_LABELS.get(a["label"]["type"], "")) if a.get("label") else ""}'
+        f'{" <em>506(d)-type</em>" if (a.get("label") or {}).get("rule_506d_type") else ""} <span>→</span></a>' for a in e["acts"])
     rows = "".join(
         f'<tr><td class="num">{escape(r["filed"])}</td><td>{escape(r["issuer"])}</td>'
         f'<td class="num">{money(str(r["sold"])) if r["sold"] else "$0"}</td>'
@@ -575,7 +623,7 @@ def after_card(e: dict) -> str:
             f'<a href="/p/{escape(e["slug"])}/">person page</a>.</p>') if len(e["raises"]) > 6 else ""
     gap = f'{e["gap"]:.1f}' if e["gap"] is not None else ""
     return f"""<article class="pcard" data-q="{escape(q)}" data-kind="{' '.join(kinds)}" data-years="{' '.join(years)}"
- data-sold="{e['sold']:.0f}" data-gap="{gap or 0}" data-latest="{escape(e['latest'])}">
+ data-sold="{e['sold']:.0f}" data-gap="{gap or 0}" data-latest="{escape(e['latest'])}" data-r506="{1 if r506 else 0}">
 <header><div><h3><a href="/p/{escape(e['slug'])}/">{escape(e['name'])}</a></h3>
 <p class="muted small">{escape('; '.join(e['places'][:3]))}</p></div>
 <dl><div><dt>Raises after</dt><dd>{len(e['raises'])}</dd></div><div><dt>Sold after</dt><dd>{money(str(e['sold'])) if e['sold'] else '$0'}</dd></div>
@@ -622,6 +670,8 @@ def feed_page(everyone: list[dict]) -> str:
     years = sorted({r["filed"][:4] for e in people for r in e["raises"]}, reverse=True)
     year_opts = "".join(f'<option value="{y}">{y}</option>' for y in years)
     cards = "".join(after_card(e) for e in people) or '<div class="empty">No reviewed matches yet.</div>'
+    chk = ('<label class="chk"><input type="checkbox" name="r506"> 506(d)-type events only</label>'
+           if any(a.get("label") for e in people for a in e["acts"]) else "")
     body = f"""<section class="page-head"><div class="wrap">
 <div class="crumbs"><a href="/">Seriescheck</a> / After an action</div>
 <span class="label">Raised after an SEC action</span>
@@ -652,6 +702,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
   </div>
   <select name="year" aria-label="Year filed"><option value="">Any year</option>{year_opts}</select>
   <select name="min" aria-label="Amount sold"><option value="0">Any amount</option><option value="1000000">$1M+ sold</option><option value="10000000">$10M+ sold</option><option value="100000000">$100M+ sold</option></select>
+  {chk}
   <select name="sort" aria-label="Sort"><option value="latest">Newest raise</option><option value="sold">Most sold</option><option value="gap">Soonest after action</option><option value="name">Name</option></select>
 </form>
 <p class="count muted small" data-count>{len(people)} people</p>
@@ -883,17 +934,22 @@ def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], 
     _csv(DIST / "data" / "raised-after-an-action.csv",
          ["person", "page", "places", "first_reviewed_action", "action_date", "action_url", "action_type",
           "filings_after_action", "issuers_after_action", "total_sold_after_usd", "first_raise_after", "latest_raise",
-          "years_to_next_raise"],
+          "years_to_next_raise", "action_label", "rule_506d_type_event"],
          ([e["name"], person_url(e), "; ".join(e["places"][:3]), e["acts"][0]["release_no"], e["acts"][0]["date"],
            e["acts"][0]["url"], "court case" if e["acts"][0]["kind"] == "litigation" else "SEC order",
            len(e["raises"]), "; ".join(dict.fromkeys(r["issuer"] for r in e["raises"] if r["issuer"])),
-           f"{e['sold']:.0f}", e["raises"][0]["filed"], e["latest"], f"{e['gap']:.1f}"]
+           f"{e['sold']:.0f}", e["raises"][0]["filed"], e["latest"], f"{e['gap']:.1f}",
+           TYPE_LABELS.get((e["acts"][0].get("label") or {}).get("type"), ""),
+           "yes" if any((a.get("label") or {}).get("rule_506d_type") for a in e["acts"]) else ""]
           for e in everyone if e["raises"]))
     _csv(DIST / "data" / "reviewed-links.csv",
-         ["person", "page", "action", "action_date", "action_type", "action_title", "action_url", "link", "reason", "quote"],
+         ["person", "page", "action", "action_date", "action_type", "action_title", "action_url", "link", "reason", "quote",
+          "label", "outcome", "rule_506d_type_event", "rule_506d_note"],
          ([e["name"], person_url(e), a["release_no"], a["date"], "court case" if a["kind"] == "litigation" else "SEC order",
            a.get("title") or "", a["url"], a["decision"].get("link", ""), a["decision"].get("reason", ""),
-           a["decision"].get("quote", "")]
+           a["decision"].get("quote", ""), TYPE_LABELS.get((a.get("label") or {}).get("type"), ""),
+           OUTCOME_LABELS.get((a.get("label") or {}).get("outcome"), ""),
+           "yes" if (a.get("label") or {}).get("rule_506d_type") else "", (a.get("label") or {}).get("rule_506d_note", "")]
           for e in everyone for a in e["acts"]))
 
     built = datetime.now().strftime("%a, %d %b %Y 00:00:00 +0000")
