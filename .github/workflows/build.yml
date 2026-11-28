@@ -44,6 +44,8 @@ jobs:
           key: data-${{ github.run_id }}
           restore-keys: data-
 
+      - name: Install pdftotext
+        run: sudo apt-get install -y -qq poppler-utils >/dev/null
       - name: Tests
         run: python -m unittest discover tests
 

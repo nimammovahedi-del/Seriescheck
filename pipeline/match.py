@@ -24,6 +24,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 from collections import defaultdict
 
 from .common import ENTITY_WORDS, REVIEW, clean, db, fetch, name_tokens
@@ -60,6 +62,21 @@ def core_name(entity: str) -> str:
     return " ".join(words)
 
 
+def issuer_overlap(party_cores: set[str], issuer_cores: set[str]) -> set[str]:
+    """Issuers whose core name contains every word of a party's core name, so
+    'TSG Capital Advisors LLC' (core 'TSG') meets 'TSG Select Ventures LLC Series 2'."""
+    hits = set()
+    for pc in party_cores:
+        ptoks = pc.split()
+        if not ptoks or (len(ptoks) == 1 and len(ptoks[0]) < 3):
+            continue
+        for ic in issuer_cores:
+            itoks = ic.split()
+            if all(t in itoks for t in ptoks):
+                hits.add(ic)
+    return hits
+
+
 def party_key(name: str) -> tuple[str, str] | None:
     toks = name_tokens(name)
     if len(toks) < 2:
@@ -75,31 +92,62 @@ def release_text(con, action_id: str, url: str) -> str:
     row = con.execute("SELECT text FROM release_texts WHERE action_id=?", (action_id,)).fetchone()
     if row:
         return row[0]
-    if FETCH_BUDGET["left"] <= 0 or not url or url.lower().endswith(".pdf"):
+    is_pdf = url.lower().endswith(".pdf")
+    if FETCH_BUDGET["left"] <= 0 or not url or (is_pdf and not shutil.which("pdftotext")):
         return ""
     FETCH_BUDGET["left"] -= 1
     try:
-        html = fetch(url).decode("utf-8", "replace")
+        raw = fetch(url)
     except Exception as exc:  # noqa: BLE001
         print(f"  could not fetch {url}: {exc}")
         return ""
-    body = html.split("<main", 1)[-1]
-    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))
-    text = re.sub(r"&nbsp;|&#160;", " ", text)[:20000]
+    if is_pdf:
+        res = subprocess.run(["pdftotext", "-l", "6", "-", "-"], input=raw,
+                             capture_output=True, timeout=60)
+        text = res.stdout.decode("utf-8", "replace")
+    else:
+        body = raw.decode("utf-8", "replace").split("<main", 1)[-1]
+        text = re.sub(r"<[^>]+>", " ", body)
+        text = re.sub(r"&nbsp;|&#160;", " ", text)
+    text = re.sub(r"\s+", " ", text)[:30000]
     con.execute("INSERT OR REPLACE INTO release_texts VALUES (?,?)", (action_id, text))
     return text
 
 
+_STATE_ALT = "|".join(sorted(STATES.values(), key=len, reverse=True))
+_RESIDENCE = re.compile(
+    rf"\b(?:of|in|resident of|resides in|based in|lives in)\s+"
+    rf"(?:[A-Z][A-Za-z.'\-]+(?:\s[A-Z][A-Za-z.'\-]+){{0,3}},\s+)?({_STATE_ALT})\b")
+_STATE_CODE = {v: k for k, v in STATES.items()}
+
+
 def states_near(text: str, surname: str) -> set[str]:
-    """US states named within 200 characters after the person's surname, as in
-    'John Doe, of Austin, Texas'."""
+    """States given as the person's home within 150 characters after their
+    surname, as in 'John Doe, 52, of Austin, Texas'. Court names ('Southern
+    District of New York') are skipped."""
     found: set[str] = set()
-    for m in re.finditer(re.escape(surname), text, re.I):
-        window = text[m.end(): m.end() + 200]
-        for code, state in STATES.items():
-            if re.search(rf"\b{state}\b", window):
-                found.add(code)
+    for m in re.finditer(rf"\b{re.escape(surname)}\b", text, re.I):
+        window = text[m.end(): m.end() + 150]
+        for r in _RESIDENCE.finditer(window):
+            before = window[max(0, r.start() - 30): r.start()]
+            if re.search(r"District|Court|Bankruptcy|Attorney", before, re.I):
+                continue
+            found.add(_STATE_CODE[r.group(1)])
     return found
+
+
+def excerpt(text: str, surname: str, width: int = 450, limit: int = 3) -> list[str]:
+    """Up to `limit` passages around the surname, for reviewers."""
+    out, last_end = [], -1
+    for m in re.finditer(rf"\b{re.escape(surname)}\b", text, re.I):
+        if m.start() < last_end:
+            continue
+        a, b = max(0, m.start() - width // 3), min(len(text), m.end() + width)
+        out.append(text[a:b])
+        last_end = b
+        if len(out) == limit:
+            break
+    return out
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -143,12 +191,12 @@ def main(argv: list[str] | None = None) -> None:
                 # A very common name ("John Smith"): too many people share it
                 # for a name-based lead to mean anything without other evidence.
                 matches = [m for m in matches
-                           if entity_cores & issuers_of[m["person_id"]]]
+                           if issuer_overlap(entity_cores, issuers_of[m["person_id"]])]
             for person in matches:
                 if party_mi and person["mi"] and party_mi != person["mi"]:
                     continue
                 evidence = []
-                shared = entity_cores & issuers_of[person["person_id"]]
+                shared = issuer_overlap(entity_cores, issuers_of[person["person_id"]])
                 if shared:
                     evidence.append({"type": "issuer", "value": sorted(shared)})
                 if party_mi and party_mi == person["mi"]:
@@ -156,14 +204,18 @@ def main(argv: list[str] | None = None) -> None:
                 if p["confidence"] != "clean":
                     evidence.append({"type": "caution", "value": "name read from a shared surname"})
                 status = "strong" if shared else "name_only"
+                text = release_text(con, action_id, actions[action_id]["url"])
+                near = states_near(text, key.split("|")[0]) if text else set()
+                overlap = near & states_of[person["person_id"]]
+                if overlap:
+                    evidence.append({"type": "place", "value": sorted(overlap)})
+                elif near:
+                    evidence.append({"type": "place_conflict", "value": sorted(near)})
                 if status == "name_only":
-                    text = release_text(con, action_id, actions[action_id]["url"])
-                    near = states_near(text, key.split("|")[0]) if text else set()
-                    overlap = near & states_of[person["person_id"]]
                     if overlap:
-                        evidence.append({"type": "place", "value": sorted(overlap)})
                         status = "review"
-                    elif party_mi and party_mi == person["mi"] and len(people_by_key[key]) == 1:
+                    elif not near and party_mi and party_mi == person["mi"] \
+                            and len(people_by_key[key]) == 1:
                         status = "review"
                 con.execute("INSERT OR REPLACE INTO candidates VALUES (?,?,?,?,?)", (
                     person["person_id"], action_id, p["party"], status, json.dumps(evidence)))
@@ -189,8 +241,12 @@ def write_queue(con) -> None:
             issuers = [r[0] for r in con.execute(
                 "SELECT DISTINCT issuer FROM person_records WHERE person_id=? LIMIT 20",
                 (c["person_id"],))]
+            row = con.execute("SELECT text FROM release_texts WHERE action_id=?",
+                              (c["action_id"],)).fetchone()
+            surname = c["party"].split()[-1]
             fh.write(json.dumps({
                 "person_id": c["person_id"], "action_id": c["action_id"],
+                "release_excerpt": excerpt(row[0], surname) if row else [],
                 "status": c["status"], "evidence": json.loads(c["evidence"]),
                 "person_name": c["name"], "person_places": json.loads(c["places"]),
                 "person_issuers": issuers, "action_date": c["date"],
