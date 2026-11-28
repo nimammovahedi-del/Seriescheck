@@ -72,17 +72,18 @@
   // ------------------------------------------------------------- companies
   function renderCompanies(rows, query, partial) {
     if (!rows.length) {
-      out.innerHTML = `<div class="empty">No company or fund starting with ${esc(query)} appears in the Form D data loaded so far.
+      out.innerHTML = `<div class="empty">No company or fund starting with ${esc(query)} appears in the Form D, Form C or Reg A data loaded so far.
         Search uses the start of the name as the issuer filed it, so try the first word of the legal name.</div>`;
       return;
     }
     out.innerHTML = rows.slice(0, 40).map((r) => {
-      const [name, cik, place, nf, y0, y1, hasPage, nPeople, nFlagged] = r;
+      const [name, cik, place, nf, y0, y1, hasPage, nPeople, nFlagged, forms = "D"] = r;
+      const formNames = [...forms].map((f) => ({D: "Form D", C: "Form C", A: "Reg A"}[f])).join(", ");
       const title = hasPage ? `<a href="/i/${cik}/">${esc(name)} →</a>` : `<a href="${edgar(cik)}" rel="noopener">${esc(name)} ↗</a>`;
       const flag = nFlagged ? `<span class="flag">${plural(nFlagged, "person")} with a reviewed SEC action</span>`.replace("persons", "people") : "<span></span>";
       const span = y0 === y1 ? esc(y0) : `${esc(y0)}–${esc(y1)}`;
       return `<div class="result"><div><h3>${title}</h3>
-        <div class="meta">${esc(place)}${place ? " — " : ""}${plural(nf, "Form D filing")}, ${span}</div>
+        <div class="meta">${esc(place)}${place ? " — " : ""}${plural(nf, "offering filing")} (${esc(formNames)}), ${span}</div>
         <div class="co-meta">CIK ${cik}${nPeople ? ` · ${plural(nPeople, "person").replace("persons", "people")} named` : ""}${hasPage ? "" : " · opens on sec.gov"}</div></div>
         ${flag}</div>`;
     }).join("") + (rows.length > 40 || partial ? `<p class="hint">${rows.length > 40 ? `${(rows.length - 40).toLocaleString()} more. ` : ""}Type more of the name to narrow it.</p>` : "");

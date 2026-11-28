@@ -72,6 +72,36 @@ def make_zip(path: Path) -> None:
              "2 Side St", "", "Austin", "TX", "TEXAS", "78701", "TX", "TEXAS", "false"]]))
 
 
+def make_cf_zip(path: Path) -> None:
+    """One crowdfunding offering by a Form D issuer, signed by the same person."""
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("2024Q3_cf/FORM_C_SUBMISSION.tsv", tsv(
+            ["ACCESSION_NUMBER", "SUBMISSION_TYPE", "FILING_DATE", "CIK", "FILE_NUMBER", "PERIOD"],
+            [["0000000002-24-000001", "C", "20240901", "0000000103", "020-1", ""]]))
+        zf.writestr("2024Q3_cf/FORM_C_ISSUER_INFORMATION.tsv", tsv(
+            ["ACCESSION_NUMBER", "NAMEOFISSUER", "CITY", "STATEORCOUNTRY"],
+            [["0000000002-24-000001", "Nimbus Gadgets Inc", "Austin", "TX"]]))
+        zf.writestr("2024Q3_cf/FORM_C_SIGNATURE.tsv", tsv(
+            ["ACCESSION_NUMBER", "ID", "PERSONSIGNATURE", "PERSONTITLE", "SIGNATUREDATE"],
+            [["0000000002-24-000001", "1", "/s/ Quentin Testperson", "CEO", "2024-09-01"]]))
+        zf.writestr("2024Q3_cf/FORM_C_DISCLOSURE.tsv", tsv(
+            ["ACCESSION_NUMBER", "COMPENSATIONAMOUNT", "OFFERINGAMOUNT", "MAXIMUMOFFERINGAMOUNT"],
+            [["0000000002-24-000001", "6% of the amount raised", "10000", "1235000"]]))
+
+
+def make_rega_zip(path: Path) -> None:
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("2024Q3_rega/REG_A_SUBMISSION.tsv", tsv(
+            ["ACCESSION_NUMBER", "SUBMISSIONTYPE", "ISSUERCIK", "FILING_DATE"],
+            [["0000000003-24-000001", "1-A", "0000000901", "15-AUG-2024"]]))
+        zf.writestr("2024Q3_rega/REG_A_EMPLOYEES_INFO.tsv", tsv(
+            ["ACCESSION_NUMBER", "EMP_ID", "ISSUERNAME", "CIK"],
+            [["0000000003-24-000001", "1", "Quarry Example Homes LLC", "0000000901"]]))
+        zf.writestr("2024Q3_rega/REG_A_ISSUER_INFO.tsv", tsv(
+            ["ACCESSION_NUMBER", "STREET1", "CITY", "STATEORCOUNTRY"],
+            [["0000000003-24-000001", "1 Road", "Boise", "ID"]]))
+
+
 class PipelineTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -82,6 +112,10 @@ class PipelineTest(unittest.TestCase):
         raw = cls.tmp / "data" / "raw" / "formd"
         raw.mkdir(parents=True)
         make_zip(raw / "2024q2_d.zip")
+        (cls.tmp / "data" / "raw" / "cf").mkdir()
+        make_cf_zip(cls.tmp / "data" / "raw" / "cf" / "2024q3_cf.zip")
+        (cls.tmp / "data" / "raw" / "rega").mkdir()
+        make_rega_zip(cls.tmp / "data" / "raw" / "rega" / "2024q3_rega.zip")
         cls.run_mod("pipeline.load_formd")
         # Seed one SEC action naming the person and one of their issuers.
         from pipeline.fetch_actions import SCHEMA, save  # noqa: E402
@@ -120,7 +154,8 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(len(rows), 2, [dict(r) for r in rows])   # the LLC row is not a person
         self.assertEqual(rows[0]["mi"], "R")
         # Filings 1 and 2 share a street; filing 3 joins through city + middle initial.
-        self.assertEqual(rows[0]["n_filings"], 3)
+        # Plus the Form C the same person signed for one of their issuers.
+        self.assertEqual(rows[0]["n_filings"], 4)
         self.assertEqual(rows[1]["mi"], "M")
 
     def test_action_match_needs_corroboration(self):
@@ -155,6 +190,10 @@ class PipelineTest(unittest.TestCase):
         names = [e[0] for s in co for e in json.loads((dist / "search" / "co" / f"{s.replace(' ', '_')}.json").read_text())]
         self.assertIn("Zephyr Widgets Inc", names)
         self.assertIn("Orchard Fund LP", names)
+        self.assertIn("Quarry Example Homes LLC", names)   # Reg A issuer
+        self.assertIn("Form C crowdfunding", html)
+        self.assertIn("Regulation Crowdfunding", html)
+        self.assertIn("$1.2M", html)
         for f in ("feed.xml", "sitemap.xml", "robots.txt", "data/raised-after-an-action.csv", "data/reviewed-links.csv"):
             self.assertTrue((dist / f).exists(), f)
         self.assertIn("/p/", (dist / "sitemap.xml").read_text())

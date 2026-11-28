@@ -16,6 +16,7 @@ person's history to someone else.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import re
 import json
 from collections import defaultdict
@@ -28,7 +29,7 @@ DROP TABLE IF EXISTS person_records;
 DROP TABLE IF EXISTS persons;
 CREATE TABLE person_records (
   person_id TEXT, accessionnumber TEXT, seq TEXT, filing_date TEXT,
-  cik TEXT, issuer TEXT, roles TEXT, city TEXT, state TEXT
+  cik TEXT, issuer TEXT, roles TEXT, city TEXT, state TEXT, form TEXT
 );
 CREATE TABLE persons (
   person_id TEXT PRIMARY KEY, slug TEXT, name TEXT, name_key TEXT, mi TEXT,
@@ -52,6 +53,8 @@ def iso(d: str) -> str:
     m = _ISO.match(d)
     if m:
         return f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}"
+    if re.fullmatch(r"(19|20)\d{6}", d):
+        return f"{d[:4]}-{d[4:6]}-{d[6:]}"
     m = _US.match(d)
     if m:
         return f"{int(m[3]):04d}-{int(m[1]):02d}-{int(m[2]):02d}"
@@ -103,14 +106,47 @@ LEFT JOIN issuers i ON i.accessionnumber = r.accessionnumber
 WHERE s.testorlive = 'LIVE' OR s.testorlive IS NULL
 """
 
+# Crowdfunding offerings (Form C and amendments): the people who signed for the
+# issuer. Form C gives no address for them, so these rows join a person only
+# through the same issuer (CIK).
+CF_ROWS_SQL = """
+SELECT g.accession_number AS accessionnumber, 'C' || g.id AS seq, g.personsignature AS signature,
+       g.persontitle AS title, s.filing_date, s.cik, i.nameofissuer AS entityname
+FROM cf_signature g
+JOIN cf_submission s ON s.accession_number = g.accession_number
+LEFT JOIN cf_issuer i ON i.accession_number = g.accession_number
+WHERE s.submission_type IN ('C', 'C/A')
+"""
+
+
+def table_exists(con, name: str) -> bool:
+    return bool(con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
+
+
+def cf_rows(con):
+    """Form C signature rows in the same shape as Form D related-person rows."""
+    if not all(table_exists(con, t) for t in ("cf_signature", "cf_submission", "cf_issuer")):
+        return
+    for row in con.execute(CF_ROWS_SQL):
+        sig = re.sub(r"^\s*/s/\s*|\s*/s/\s*$", "", row["signature"] or "", flags=re.I).strip()
+        sig = sig.split(",")[0] if re.search(r",\s*(CEO|President|Founder|Director|Manager)", sig, re.I) else sig
+        toks = sig.split()
+        if len(toks) < 2:
+            continue
+        yield {"accessionnumber": row["accessionnumber"], "seq": row["seq"],
+               "firstname": toks[0], "middlename": " ".join(toks[1:-1]), "lastname": toks[-1],
+               "street1": "", "city": "", "state": "", "zipcode": "",
+               "relationship_1": (row["title"] or "").strip(), "relationship_2": "", "relationship_3": "",
+               "filing_date": row["filing_date"], "cik": row["cik"], "entityname": row["entityname"], "form": "C"}
+
 
 def main() -> None:
     con = db()
     blocks: dict[str, list[dict]] = defaultdict(list)
     bad_dates: dict[str, int] = {}
     n = 0
-    for row in con.execute(ROWS_SQL):
-        r = dict(row)
+    rows_iter = ({**dict(row), "form": "D"} for row in con.execute(ROWS_SQL))
+    for r in itertools.chain(rows_iter, cf_rows(con)):
         if looks_like_entity(r["firstname"], r["lastname"]):
             continue
         key = person_key(r["firstname"], r["lastname"])
@@ -166,9 +202,9 @@ def main() -> None:
             for m in members:
                 roles = ", ".join(x for x in (m["relationship_1"], m["relationship_2"],
                                               m["relationship_3"]) if x)
-                con.execute("INSERT INTO person_records VALUES (?,?,?,?,?,?,?,?,?)", (
+                con.execute("INSERT INTO person_records VALUES (?,?,?,?,?,?,?,?,?,?)", (
                     pid, m["accessionnumber"], m["seq"], m["filing_date"], m["cik"],
-                    m["entityname"], roles, m["city"], m["state"]))
+                    m["entityname"], roles, m["city"], m["state"], m["form"]))
             con.execute("INSERT INTO persons VALUES (?,?,?,?,?,?,?,?,?,?)", (
                 pid, f"{slugify(name)}-{pid[:6]}", name, key, mi, len(members),
                 len({m["cik"] for m in members if m["cik"]}), dates[0], dates[-1],

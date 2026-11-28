@@ -62,7 +62,8 @@ def money(v: str | None) -> str:
     return f"${n:,.0f}"
 
 
-EXEMPTIONS = {"06b": "Rule 506(b)", "06c": "Rule 506(c)", "06": "Rule 506", "04": "Rule 504",
+EXEMPTIONS = {
+    "REGCF": "Regulation Crowdfunding","06b": "Rule 506(b)", "06c": "Rule 506(c)", "06": "Rule 506", "04": "Rule 504",
               "3C": "Investment Company Act 3(c)", "4a5": "Section 4(a)(5)"}
 
 
@@ -179,6 +180,13 @@ def load(con):
                         "industrygrouptype", "salescomm_dollaramount", "findersfee_dollaramount") if c in have]
     for o in con.execute(f"SELECT {', '.join(cols)} FROM offering"):
         offering[o[0]] = dict(o)
+    if con.execute("SELECT 1 FROM sqlite_master WHERE name='cf_disclosure'").fetchone():
+        # Form C states a target and a maximum; the maximum is shown as the offering size.
+        for acc, target, maximum, comp in con.execute(
+                "SELECT accession_number, offeringamount, maximumofferingamount, compensationamount FROM cf_disclosure"):
+            offering[acc] = {"accessionnumber": acc, "totalofferingamount": maximum or target,
+                             "totalamountsold": "", "federalexemptions_items_list": "REGCF",
+                             "cf_compensation": comp or ""}
     decisions = {k: v for k, v in load_decisions(con).items() if v.get("decision") == "confirmed"}
     actions = {a["action_id"]: dict(a) for a in con.execute("SELECT * FROM actions")}
     confirmed: dict[str, list[dict]] = defaultdict(list)
@@ -366,6 +374,8 @@ def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pa
     for r in sorted(recs, key=lambda x: x["filing_date"], reverse=True):
         o = offering.get(r["accessionnumber"], {})
         flag = '<span class="tag">after an SEC action</span>' if after and r["filing_date"] > after else ""
+        if r.get("form") == "C":
+            flag = '<span class="tag gray">Form C crowdfunding</span>' + flag
         issuer = escape(r["issuer"] or "Unknown issuer")
         if r["cik"] and r["cik"] in issuer_pages:
             issuer = f'<a href="/i/{int(r["cik"])}/">{issuer}</a>'
@@ -405,7 +415,12 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
     party_cores = {core_name(n) for a in acts for n, is_ent, _ in split_parties(a["respondents"] or "") if is_ent}
     linked = {r["cik"] for r in recs if r["cik"] and r["issuer"]
               and issuer_overlap(party_cores, {core_name(r["issuer"])})}
-    summary = (f"Named on {p['n_filings']} Form D filing{'s' if p['n_filings'] != 1 else ''} "
+    n_c = sum(1 for r in recs if r.get("form") == "C")
+    n_d = p["n_filings"] - n_c
+    kinds = (f"{n_d} Form D and {n_c} Form C crowdfunding filing{'s' if n_c != 1 else ''}" if n_c and n_d
+             else f"{n_c} Form C crowdfunding filing{'s' if n_c != 1 else ''}" if n_c
+             else f"{n_d} Form D filing{'s' if n_d != 1 else ''}")
+    summary = (f"Named on {kinds} "
                f"for {p['n_issuers']} issuer{'s' if p['n_issuers'] != 1 else ''}, "
                f"{p['first_date'][:4]} to {p['last_date'][:4]}.")
     after = ""
@@ -434,7 +449,7 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
 <section class="block"><div class="wrap"><h2>Issuers</h2>{graph_svg(p['name'], recs, linked, issuer_pages)}</div></section>
 {f'<section class="block"><div class="wrap"><h2>Named alongside</h2>{co_html}</div></section>' if co_html else ''}
 {f'<section class="block"><div class="wrap"><h2>Paid to sell these raises</h2>{rec_html}</div></section>' if rec_html else ''}
-<section class="block" data-table="filings"><div class="wrap"><h2>Form D filings that name this person</h2>
+<section class="block" data-table="filings"><div class="wrap"><h2>{'Filings' if n_c else 'Form D filings'} that name this person</h2>
 {filings_table(recs, offering, first_action, issuer_pages)}
 <p class="muted small" style="margin-top:22px;max-width:52em">Form D is filed by the company, not by the person, and the SEC
 does not approve it. Names and addresses are as the filer typed them. Records were grouped into this person because the names
@@ -693,33 +708,57 @@ def company_key(name: str) -> str:
     return s[4:] if s.startswith("THE ") else s
 
 
+def _cik(c) -> str:
+    c = str(c or "").strip()
+    return f"{int(c):010d}" if c.isdigit() else c
+
+
+COMPANY_SOURCES = [
+    ("D", "issuers", """SELECT i.cik, i.entityname, i.city, i.stateorcountry, s.filing_date
+        FROM issuers i JOIN submission s ON s.accessionnumber = i.accessionnumber"""),
+    ("C", "cf_issuer", """SELECT s.cik, i.nameofissuer, i.city, i.stateorcountry, s.filing_date
+        FROM cf_issuer i JOIN cf_submission s ON s.accession_number = i.accession_number
+        WHERE s.submission_type IN ('C', 'C/A')"""),
+    ("A", "ra_issuer", """SELECT s.issuercik, i.issuername, a.city, a.stateorcountry, s.filing_date
+        FROM ra_issuer i JOIN ra_submission s ON s.accession_number = i.accession_number
+        LEFT JOIN ra_address a ON a.accession_number = i.accession_number
+        WHERE s.submissiontype LIKE '1-A%'"""),
+]
+
+
 def company_entries(con, persons, records, confirmed) -> dict[str, list]:
-    """One search entry per issuer CIK, from every Form D that names it:
-    [name, cik, place, filings, first year, last year, has page, people, flagged people]."""
+    """One search entry per issuer CIK, from every Form D, Form C and Reg A
+    offering that names it: [name, cik, place, filings, first year, last year,
+    has page, people, flagged people, forms ("D", "C", "A")]."""
     latest: dict[str, tuple] = {}
     counts: Counter = Counter()
     years: dict[str, list] = {}
-    for cik, name, city, state, fdate in con.execute("""
-            SELECT i.cik, i.entityname, i.city, i.stateorcountry, s.filing_date
-            FROM issuers i JOIN submission s ON s.accessionnumber = i.accessionnumber"""):
-        if not cik or not (name or "").strip():
+    forms: dict[str, set] = defaultdict(set)
+    have = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for form, table, sql in COMPANY_SOURCES:
+        if table not in have:
             continue
-        d = iso(fdate or "")
-        counts[cik] += 1
-        y = years.setdefault(cik, [d, d])
-        y[0], y[1] = min(y[0], d), max(y[1], d)
-        if cik not in latest or d >= latest[cik][0]:
-            latest[cik] = (d, name.strip(), ", ".join(x for x in (_none(city), _none(state)) if x))
+        for cik, name, city, state, fdate in con.execute(sql):
+            if not cik or not (name or "").strip():
+                continue
+            cik = _cik(cik)
+            d = iso(fdate or "")
+            counts[cik] += 1
+            forms[cik].add(form)
+            y = years.setdefault(cik, [d, d])
+            y[0], y[1] = min(y[0], d), max(y[1], d)
+            if cik not in latest or d >= latest[cik][0]:
+                latest[cik] = (d, name.strip(), ", ".join(x for x in (_none(city), _none(state)) if x))
     people: dict[str, set] = defaultdict(set)
     for pid, recs in records.items():
         for r in recs:
             if r["cik"]:
-                people[r["cik"]].add(pid)
+                people[_cik(r["cik"])].add(pid)
     out = {}
     for cik, (_, name, place) in latest.items():
         ps = people.get(cik, set())
         out[cik] = [name, int(cik), place, counts[cik], years[cik][0][:4], years[cik][1][:4], 0,
-                    len(ps), sum(1 for pid in ps if pid in confirmed)]
+                    len(ps), sum(1 for pid in ps if pid in confirmed), "".join(sorted(forms[cik], key="DCA".index))]
     return out
 
 
@@ -899,8 +938,8 @@ def main() -> None:
         not any(f for _, f in kv[1]["people"].values()), -len(kv[1]["people"])))
     issuer_pages = {cik for cik, _ in ranked_issuers[:max(budget, 0)]}
     for cik in issuer_pages:
-        if cik in companies:
-            companies[cik][6] = 1
+        if _cik(cik) in companies:
+            companies[_cik(cik)][6] = 1
     write_shard_dir(co_shards, DIST / "search" / "co")
 
     by_acc: dict[str, list[str]] = defaultdict(list)
