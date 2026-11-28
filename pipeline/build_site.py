@@ -12,6 +12,8 @@ search, which shows their filing history from the shard itself.
 """
 from __future__ import annotations
 
+import functools
+import hashlib
 import json
 import math
 import shutil
@@ -84,7 +86,26 @@ def kind_label(kind: str) -> str:
 
 # ------------------------------------------------------------------ shell
 
-MARK = ('<svg viewBox="0 0 26 20" aria-hidden="true"><rect width="18" height="5" fill="#1e6ef3"/>'
+@functools.lru_cache(maxsize=1)
+def _asset_version() -> str:
+    """Short hash of the CSS and JS, appended to their URLs so a browser that
+    cached an older stylesheet always fetches the new one after a deploy."""
+    h = hashlib.sha1()
+    for name in ("style.css", "app.js", "search.js"):
+        f = SITE / name
+        if f.exists():
+            h.update(f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+def bust(html: str) -> str:
+    v = _asset_version()
+    for name in ("style.css", "app.js", "search.js"):
+        html = html.replace(f'"/{name}"', f'"/{name}?v={v}"')
+    return html
+
+
+MARK = ('<svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><rect width="18" height="5" fill="#1e6ef3"/>'
         '<rect x="4" y="7.5" width="18" height="5" fill="#1e6ef3"/><rect x="8" y="15" width="18" height="5" fill="#fff"/></svg>')
 
 NAV = f"""<nav class="nav" aria-label="Main">
@@ -113,7 +134,7 @@ FOOTER = f"""<footer>
 
 def page(title: str, body: str, *, description: str = "") -> str:
     desc = description or "Fundraising history from SEC Form D filings, linked to public SEC enforcement records."
-    return f"""<!doctype html>
+    return bust(f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title>
@@ -126,7 +147,7 @@ def page(title: str, body: str, *, description: str = "") -> str:
 <main>{body}</main>
 {FOOTER}
 <script src="/app.js" defer></script>
-</body></html>"""
+</body></html>""")
 
 
 # ------------------------------------------------------------------ data
@@ -445,7 +466,7 @@ def home(con, stats: dict, feed: list[dict]) -> str:
     }
     for k, v in subs.items():
         html = html.replace("{{" + k + "}}", v)
-    return html
+    return bust(html)
 
 
 # ------------------------------------------------------------------ main
