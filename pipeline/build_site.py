@@ -91,7 +91,7 @@ def _asset_version() -> str:
     """Short hash of the CSS and JS, appended to their URLs so a browser that
     cached an older stylesheet always fetches the new one after a deploy."""
     h = hashlib.sha1()
-    for name in ("style.css", "app.js", "search.js"):
+    for name in ("style.css", "app.js", "search.js", "after.js"):
         f = SITE / name
         if f.exists():
             h.update(f.read_bytes())
@@ -100,7 +100,7 @@ def _asset_version() -> str:
 
 def bust(html: str) -> str:
     v = _asset_version()
-    for name in ("style.css", "app.js", "search.js"):
+    for name in ("style.css", "app.js", "search.js", "after.js"):
         html = html.replace(f'"/{name}"', f'"/{name}?v={v}"')
     return html
 
@@ -113,6 +113,10 @@ NAV = f"""<nav class="nav" aria-label="Main">
   <a class="link hide-s" href="/#why">Why verify</a>
   <a class="link hide-s" href="/feed/">After an action</a>
   <a class="link" href="/method/">Method</a>
+  <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
+    <svg class="sun" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="6.5" y="6.5" width="7" height="7" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2.1 2.1M14.3 14.3l2.1 2.1M3.6 16.4l2.1-2.1M14.3 5.7l2.1-2.1" stroke="currentColor" stroke-width="1.6"/></svg>
+    <svg class="moon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M15.5 12.8A7 7 0 0 1 7.2 4.5 7 7 0 1 0 15.5 12.8Z" fill="currentColor"/></svg>
+  </button>
   <a class="btn btn-blue" href="/#top">Search</a>
 </nav>"""
 
@@ -140,6 +144,7 @@ def page(title: str, body: str, *, description: str = "") -> str:
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
 <meta name="theme-color" content="#000000">
+<script>(function(){{try{{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.dataset.theme="light"}}catch(e){{}}}})()</script>
 <link rel="icon" href="/img/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head><body>
@@ -203,7 +208,7 @@ def timeline_svg(recs: list[dict], acts: list[dict]) -> str:
         xx = x(r["filing_date"]); b = round(xx / 6)
         stack[b] += 1
         h = 22 + 5 * min(stack[b] - 1, 8)
-        parts.append(f'<rect x="{xx - 1:.1f}" y="{96 - h}" width="2" height="{h}" fill="#fff" opacity=".85">'
+        parts.append(f'<rect x="{xx - 1:.1f}" y="{96 - h}" width="2" height="{h}" fill="#fff" class="tk" opacity=".85">'
                      f'<title>{escape(r["filing_date"])}: {escape(r["issuer"] or "")}</title></rect>')
     for a in acts:
         xx = x(a["date"])
@@ -239,7 +244,7 @@ def graph_svg(name: str, recs: list[dict], linked_issuers: set[str], issuer_page
         dx = 14 if anchor == "start" else -14 if anchor == "end" else 0
         dy = 4 if anchor != "middle" else (-14 if math.sin(a) < 0 else 22)
         parts.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{"#1e6ef3" if hot else "#2a2f34"}" stroke-width="{2 if hot else 1}"/>')
-        node = (f'<rect x="{x - 7:.1f}" y="{y - 7:.1f}" width="14" height="14" fill="{"#1e6ef3" if hot else "#fff"}"/>'
+        node = (f'<rect x="{x - 7:.1f}" y="{y - 7:.1f}" width="14" height="14" fill="{"#1e6ef3" if hot else "#fff"}"{"" if hot else ' class="nd"'}/>'
                 f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" fill="#c9ced3" font-size="13" font-family="Geist,sans-serif" text-anchor="{anchor}">{escape(label)}</text>')
         href = f"/i/{int(cik)}/" if cik in issuer_pages else f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={int(cik)}"
         parts.append(f'<a href="{href}">{node}</a>')
@@ -354,19 +359,157 @@ def feed_rows(entries: list[dict], limit: int) -> str:
         for e in entries[:limit]) or "<tr><td colspan=5>No reviewed matches yet.</td></tr>"
 
 
-def feed_page(entries: list[dict]) -> str:
+def _num(v) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def after_people(persons: dict, records: dict, confirmed: dict, offering: dict) -> list[dict]:
+    """One entry per person with a reviewed SEC action: the action, and every
+    Form D filing dated after the first reviewed action."""
+    out = []
+    for pid, acts in confirmed.items():
+        p = persons.get(pid)
+        if not p:
+            continue
+        first = acts[0]
+        raises = []
+        for r in sorted(records[pid], key=lambda x: x["filing_date"]):
+            if r["filing_date"] > first["date"]:
+                o = offering.get(r["accessionnumber"], {})
+                raises.append({"filed": r["filing_date"], "issuer": r["issuer"] or "", "cik": r["cik"],
+                               "acc": r["accessionnumber"], "sold": _num(o.get("totalamountsold")),
+                               "offered": o.get("totalofferingamount"), "city": r.get("city") or "",
+                               "state": r.get("state") or ""})
+        gap = ((datetime.fromisoformat(raises[0]["filed"]) - datetime.fromisoformat(first["date"])).days / 365.25
+               if raises else None)
+        out.append({"pid": pid, "name": p["name"], "slug": p["slug"], "places": json.loads(p["places"]),
+                    "acts": acts, "raises": raises, "gap": gap,
+                    "sold": sum(x["sold"] for x in raises), "latest": raises[-1]["filed"] if raises else ""})
+    out.sort(key=lambda e: e["latest"], reverse=True)
+    return out
+
+
+def mini_timeline(e: dict) -> str:
+    """Action square, then one tick per later filing, on a shared year axis."""
+    dates = [a["date"] for a in e["acts"]] + [r["filed"] for r in e["raises"]]
+    y0, y1 = int(min(dates)[:4]), int(max(dates)[:4]) + 1
+    W, L, R = 600, 8, 8
+
+    def x(d):
+        t = datetime.fromisoformat(d[:10])
+        return L + (W - L - R) * ((t.year - y0) + t.timetuple().tm_yday / 366) / (y1 - y0)
+    parts = [f'<line x1="{L}" y1="40" x2="{W - R}" y2="40" class="ax"/>']
+    for r in e["raises"]:
+        parts.append(f'<rect x="{x(r["filed"]) - 1:.1f}" y="20" width="2" height="20" class="tk"/>')
+    for a in e["acts"]:
+        parts.append(f'<rect x="{x(a["date"]) - 5:.1f}" y="10" width="10" height="10" fill="#1e6ef3"/>'
+                     f'<line x1="{x(a["date"]):.1f}" y1="20" x2="{x(a["date"]):.1f}" y2="40" stroke="#1e6ef3" stroke-dasharray="2 2"/>')
+    parts.append(f'<text x="{L}" y="56" class="yr">{y0}</text><text x="{W - R}" y="56" class="yr" text-anchor="end">{y1 - 1}</text>')
+    return f'<svg class="mini" viewBox="0 0 {W} 60" preserveAspectRatio="none" aria-hidden="true">{"".join(parts)}</svg>'
+
+
+def after_card(e: dict) -> str:
+    kinds = sorted({a["kind"] for a in e["acts"]})
+    years = sorted({r["filed"][:4] for r in e["raises"]})
+    issuers = " ".join(r["issuer"] for r in e["raises"])
+    q = " ".join([e["name"], issuers, " ".join(e["places"])]).lower()
+    acts = "".join(
+        f'<a class="act" href="{escape(a["url"])}" rel="noopener"><b>{escape(a["date"])}</b> {kind_label(a["kind"])} '
+        f'{escape(a["release_no"])} <span>→</span></a>' for a in e["acts"])
+    rows = "".join(
+        f'<tr><td class="num">{escape(r["filed"])}</td><td>{escape(r["issuer"])}</td>'
+        f'<td class="num">{money(str(r["sold"])) if r["sold"] else "$0"}</td>'
+        f'<td class="num"><a href="https://www.sec.gov/Archives/edgar/data/{int(r["cik"]) if r["cik"] else 0}/{escape(r["acc"].replace("-", ""))}/" rel="noopener">filing</a></td></tr>'
+        for r in reversed(e["raises"][-6:]))
+    more = (f'<p class="muted small" style="margin:10px 0 0">and {len(e["raises"]) - 6} earlier, on the '
+            f'<a href="/p/{escape(e["slug"])}/">person page</a>.</p>') if len(e["raises"]) > 6 else ""
+    gap = f'{e["gap"]:.1f}' if e["gap"] is not None else ""
+    return f"""<article class="pcard" data-q="{escape(q)}" data-kind="{' '.join(kinds)}" data-years="{' '.join(years)}"
+ data-sold="{e['sold']:.0f}" data-gap="{gap or 0}" data-latest="{escape(e['latest'])}">
+<header><div><h3><a href="/p/{escape(e['slug'])}/">{escape(e['name'])}</a></h3>
+<p class="muted small">{escape('; '.join(e['places'][:3]))}</p></div>
+<dl><div><dt>Raises after</dt><dd>{len(e['raises'])}</dd></div><div><dt>Sold after</dt><dd>{money(str(e['sold'])) if e['sold'] else '$0'}</dd></div>
+<div><dt>First raise after</dt><dd>{gap + ' yrs' if gap else '–'}</dd></div></dl></header>
+{mini_timeline(e)}
+<div class="acts">{acts}</div>
+<div class="scroll-x"><table class="table compact"><thead><tr><th>Filed</th><th>Issuer</th><th>Sold</th><th>Source</th></tr></thead><tbody>{rows}</tbody></table></div>{more}
+</article>"""
+
+
+def year_bars(people: list[dict]) -> str:
+    by: Counter = Counter()
+    n: Counter = Counter()
+    for e in people:
+        for r in e["raises"]:
+            by[r["filed"][:4]] += r["sold"]
+            n[r["filed"][:4]] += 1
+    if not by:
+        return '<p class="muted">No data yet.</p>'
+    ys = list(range(int(min(by)), int(max(by)) + 1))
+    top = max(by.values()) or 1
+    cols = "".join(
+        f'<div class="col"><i style="height:{max(2, 100 * by[str(y)] / top):.1f}%" data-t="{y}: {money(str(by[str(y)]))} sold, {n[str(y)]} filings"></i><span>{str(y)[2:] if len(ys) > 8 else y}</span></div>'
+        for y in ys)
+    return f'<div class="vbars">{cols}</div>'
+
+
+def gap_hist(people: list[dict]) -> str:
+    buckets = [("Under 1 year", 0, 1), ("1 to 2 years", 1, 2), ("2 to 5 years", 2, 5), ("5 to 10 years", 5, 10), ("10+ years", 10, 999)]
+    gaps = [e["gap"] for e in people if e["gap"] is not None]
+    counts = [sum(1 for g in gaps if lo <= g < hi) for _, lo, hi in buckets]
+    top = max(counts + [1])
+    return '<div class="hbars">' + "".join(
+        f'<div class="row"><span>{label}</span><div class="track"><i style="width:{100 * c / top:.1f}%"></i></div><b>{c}</b></div>'
+        for (label, _, _), c in zip(buckets, counts)) + "</div>"
+
+
+def feed_page(people: list[dict]) -> str:
+    n_raises = sum(len(e["raises"]) for e in people)
+    sold = sum(e["sold"] for e in people)
+    gaps = sorted(e["gap"] for e in people if e["gap"] is not None)
+    median = f"{gaps[len(gaps) // 2]:.1f}" if gaps else "–"
+    years = sorted({r["filed"][:4] for e in people for r in e["raises"]}, reverse=True)
+    year_opts = "".join(f'<option value="{y}">{y}</option>' for y in years)
+    cards = "".join(after_card(e) for e in people) or '<div class="empty">No reviewed matches yet.</div>'
     body = f"""<section class="page-head"><div class="wrap">
 <div class="crumbs"><a href="/">Seriescheck</a> / After an action</div>
 <span class="label">Raised after an SEC action</span>
 <h1 class="h-l" style="margin-top:18px">Raised again.</h1>
-<p class="lede">Form D filings naming a person, dated after a reviewed SEC action that names the same person. A filing after
-an action is not by itself improper. Rule 506(d) bars some offerings for a period after certain orders and judgments, and
-whether it applies depends on the action, its date and the person's role.</p>
+<p class="lede">People named in a reviewed SEC action who were later named on new Form D filings. A raise after an
+action is not by itself improper; whether Rule 506(d) applied depends on the action, its date and the person's role.</p>
+<div class="facts">
+  <div class="fact hl"><b>{len(people)}</b><span>People with a reviewed action</span></div>
+  <div class="fact"><b>{n_raises:,}</b><span>Filings after the action</span></div>
+  <div class="fact"><b>{money(str(sold)) if sold else '$0'}</b><span>Reported sold after the action</span></div>
+  <div class="fact"><b>{median}</b><span>Median years to the next raise</span></div>
+</div>
 </div></section>
-<section class="block"><div class="wrap"><div class="scroll-x">
-<table class="table"><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>SEC action</th><th>Years later</th></tr></thead>
-<tbody>{feed_rows(entries, 1000)}</tbody></table></div></div></section>"""
-    return page(f"Raised after an SEC action | {SITE_NAME}", body)
+<section class="block"><div class="wrap">
+<div class="chart-grid">
+  <div class="panel" data-reveal><h3>Money raised after an action, by year</h3><p class="sub">Total sold, as reported on Form D</p>{year_bars(people)}</div>
+  <div class="panel" data-reveal><h3>Time from action to next raise</h3><p class="sub">One count per person</p>{gap_hist(people)}</div>
+</div>
+</div></section>
+<section class="block"><div class="wrap">
+<form class="filters" data-filters onsubmit="return false">
+  <label class="fsearch"><span class="sr">Search</span><input type="search" name="q" placeholder="Search a person, issuer or city" autocomplete="off"></label>
+  <div class="seg" role="group" aria-label="Action type">
+    <button type="button" data-kind="" class="on">All</button><button type="button" data-kind="litigation">Court cases</button><button type="button" data-kind="admin">SEC orders</button>
+  </div>
+  <select name="year" aria-label="Year filed"><option value="">Any year</option>{year_opts}</select>
+  <select name="min" aria-label="Amount sold"><option value="0">Any amount</option><option value="1000000">$1M+ sold</option><option value="10000000">$10M+ sold</option><option value="100000000">$100M+ sold</option></select>
+  <select name="sort" aria-label="Sort"><option value="latest">Newest raise</option><option value="sold">Most sold</option><option value="gap">Soonest after action</option><option value="name">Name</option></select>
+</form>
+<p class="count muted small" data-count>{len(people)} people</p>
+<div class="pcards" data-cards>{cards}</div>
+<div class="empty" data-none hidden>No one matches these filters.</div>
+</div></section>
+<script src="/after.js" defer></script>"""
+    return page(f"Raised after an SEC action | {SITE_NAME}", body,
+                description="People named in a reviewed SEC action who later raised money again, from SEC Form D filings.")
 
 
 # ------------------------------------------------------------------ search
@@ -453,20 +596,28 @@ def funnel(con, decisions: dict) -> tuple[str, int]:
     return html, flagged
 
 
-def home(con, stats: dict, feed: list[dict]) -> str:
+def fill(template: str, subs: dict) -> str:
+    html = (SITE / template).read_text()
+    for k, v in subs.items():
+        html = html.replace("{{" + k + "}}", v)
+    return html
+
+
+def common_subs(con, stats: dict) -> dict:
     bars, axis, rng = weekly_bars(con)
     fun, flagged = funnel(con, load_decisions())
-    html = (SITE / "_index.html").read_text()
-    subs = {
+    kinds = dict(con.execute("SELECT kind, COUNT(*) FROM actions GROUP BY kind").fetchall())
+    return {
         "NAV": NAV, "FOOTER": FOOTER, "BARS": bars, "AXIS": axis, "RANGE": escape(rng), "FUNNEL": fun,
-        "FEED_ROWS": feed_rows(feed, 8),
         "N_FILINGS": f"{stats['filings']:,}", "N_PEOPLE": f"{stats['people']:,}",
         "N_ACTIONS": f"{stats['actions']:,}", "N_LINKS": f"{stats['reviewed_matches']:,}",
         "N_CANDIDATES": f"{flagged:,}",
+        "N_LR": f"{kinds.get('litigation', 0):,}", "N_AP": f"{kinds.get('admin', 0):,}",
     }
-    for k, v in subs.items():
-        html = html.replace("{{" + k + "}}", v)
-    return bust(html)
+
+
+def home(con, stats: dict, feed: list[dict]) -> str:
+    return bust(fill("_index.html", {**common_subs(con, stats), "FEED_ROWS": feed_rows(feed, 8)}))
 
 
 # ------------------------------------------------------------------ main
@@ -525,10 +676,7 @@ def main() -> None:
                              "action_url": first["url"], "action_no": first["release_no"]})
     feed.sort(key=lambda e: e["filed"], reverse=True)
     (DIST / "feed").mkdir()
-    (DIST / "feed" / "index.html").write_text(feed_page(feed))
-    (DIST / "method").mkdir()
-    (DIST / "method" / "index.html").write_text(
-        page(f"Method | {SITE_NAME}", (SITE / "_method.html").read_text()))
+    (DIST / "feed" / "index.html").write_text(feed_page(after_people(persons, records, confirmed, offering)))
     (DIST / "404.html").write_text(page(f"Not found | {SITE_NAME}", """<section class="page-head"><div class="wrap">
 <span class="label">404</span><h1 class="h-l" style="margin-top:18px">Page not found.</h1>
 <p class="lede">This page may have moved when the data was rebuilt. <a href="/#top">Search by name</a> instead.</p></div></section>"""))
@@ -545,6 +693,10 @@ def main() -> None:
     }
     (DIST / "stats.json").write_text(json.dumps(stats))
     (DIST / "index.html").write_text(home(con, stats, feed))
+    (DIST / "method").mkdir()
+    (DIST / "method" / "index.html").write_text(
+        page(f"Method | {SITE_NAME}", fill("_method.html", common_subs(con, stats)),
+             description="How Seriescheck groups Form D filings into people and links them to SEC actions."))
     total = sum(1 for p in DIST.rglob("*") if p.is_file())
     print(json.dumps({**stats, "files": total}))
     if total > 20_000:

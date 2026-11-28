@@ -1,7 +1,21 @@
 // Seriescheck motion: hero dash field, closing bars, scroll reveals, number
-// scramble and the pinned "how a check works" story. No libraries.
+// scramble, theme toggle and step reveals. No libraries.
 (function () {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------------------------------------------------------- theme toggle
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const paintMeta = () => meta && meta.setAttribute("content", root.dataset.theme === "light" ? "#f7f7f4" : "#000000");
+  paintMeta();
+  document.querySelectorAll("[data-theme-toggle]").forEach((b) => b.addEventListener("click", () => {
+    const next = root.dataset.theme === "light" ? "dark" : "light";
+    root.classList.add("theming");
+    if (next === "light") root.dataset.theme = "light"; else delete root.dataset.theme;
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    paintMeta();
+    setTimeout(() => root.classList.remove("theming"), 600);
+  }));
   const BLUE = "30,110,243";
 
   // ---------------------------------------------------------- canvas helper
@@ -46,6 +60,7 @@
       requestAnimationFrame(draw);
       if (!visible()) return;
       const t = reduce ? 0 : (now - t0) / 1000, { ctx, w, h } = S;
+      const dash = getComputedStyle(document.documentElement).getPropertyValue("--dash").trim() || "140,150,160";
       ctx.clearRect(0, 0, w, h);
       const pulse = (t * 3.2) % 26;
       for (const d of dashes) {
@@ -54,7 +69,7 @@
         const x = d.x + mx * d.k * 1.4, y = d.y + my * d.k * 1.1 + drift;
         const len = d.len * (0.55 + 0.45 * wave);
         const blue = d.hot || (wave > 0.85 && d.seed < 0.06);
-        ctx.fillStyle = blue ? `rgba(${BLUE},${0.65 + wave * 0.35})` : `rgba(140,150,160,${0.22 + wave * 0.5})`;
+        ctx.fillStyle = blue ? `rgba(${BLUE},${0.65 + wave * 0.35})` : `rgba(${dash},${0.22 + wave * 0.5})`;
         ctx.fillRect(Math.round(x), Math.round(y - len / 2), 2, len);
       }
     };
@@ -120,31 +135,4 @@
       { duration: 1100, delay: 150 + i * 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   });
 
-  // ---------------------------------------------------------- pinned story
-  const story = document.querySelector("[data-story]");
-  if (story) {
-    const steps = [...story.querySelectorAll(".story-step")], figs = [...story.querySelectorAll(".story-art figure")];
-    const dots = [...story.querySelectorAll(".dots i")];
-    let cur = -1;
-    const set = (i) => {
-      if (i === cur) return; cur = i;
-      steps.forEach((s, k) => s.classList.toggle("on", k === i));
-      figs.forEach((s, k) => s.classList.toggle("on", k === i));
-      dots.forEach((s, k) => s.classList.toggle("on", k === i));
-    };
-    const pinned = () => getComputedStyle(story.querySelector(".story-pin")).position === "sticky";
-    const update = () => {
-      if (!pinned()) { set(Math.max(cur, 0)); return; }
-      const r = story.getBoundingClientRect(), total = r.height - innerHeight;
-      const p = Math.min(0.999, Math.max(0, -r.top / total));
-      set(Math.floor(p * steps.length));
-    };
-    addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update();
-    dots.forEach((d, k) => d.addEventListener("click", () => {
-      const r = story.getBoundingClientRect(), total = r.height - innerHeight;
-      scrollTo({ top: scrollY + r.top + total * (k + 0.5) / steps.length, behavior: "smooth" });
-    }));
-    // On small screens the story is not pinned: step through on a timer.
-    setInterval(() => { if (!pinned() && !reduce) set((cur + 1) % steps.length); }, 3800);
-  }
 })();
