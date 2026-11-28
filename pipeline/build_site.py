@@ -27,6 +27,7 @@ from urllib.parse import quote
 from .common import DIST, ROOT, SITE_NAME, SITE_URL, db, looks_like_entity
 from .fetch_actions import split_parties
 from .match import core_name, issuer_overlap, load_decisions
+from .match_recipients import load_recipient_decisions, recipient_key
 from .resolve import iso
 
 MAX_FILES = 19_000          # headroom under Cloudflare's 20,000-file limit
@@ -232,7 +233,20 @@ def brokercheck(crd: str, firm: bool) -> str:
     return f"https://brokercheck.finra.org/{'firm' if firm else 'individual'}/summary/{escape(crd)}"
 
 
-def recipients_block(recs: list[dict], recipients: dict, offering: dict) -> str:
+def load_recipient_actions(con) -> dict[str, list[dict]]:
+    """SEC actions confirmed in review for a broker or finder, by recipient key."""
+    actions = {a["action_id"]: dict(a) for a in con.execute("SELECT * FROM actions")}
+    out: dict[str, list[dict]] = defaultdict(list)
+    for (key, aid), d in load_recipient_decisions().items():
+        if d.get("decision") == "confirmed" and aid in actions:
+            out[key].append({**actions[aid], "decision": d})
+    for v in out.values():
+        v.sort(key=lambda a: a["date"])
+    return out
+
+
+def recipients_block(recs: list[dict], recipients: dict, offering: dict, rec_actions: dict | None = None) -> str:
+    rec_actions = rec_actions or {}
     agg: dict[str, dict] = {}
     for r in recs:
         for x in recipients.get(r["accessionnumber"], []):
@@ -260,6 +274,12 @@ def recipients_block(recs: list[dict], recipients: dict, offering: dict) -> str:
             bd = escape(e["bd"])
             if e["bd_crd"]:
                 bd = f'<a href="{brokercheck(e["bd_crd"], True)}" rel="noopener">{bd}</a>'
+        acts = rec_actions.get(recipient_key(e["name"], e["crd"]), [])
+        if acts:
+            who += "".join(
+                f'<div class="small" style="margin-top:6px"><span class="flag">Reviewed SEC action</span> '
+                f'<a href="{escape(a["url"])}" rel="noopener">{escape(a["release_no"])}</a> · {escape(a["date"])}'
+                f'<div class="muted">{escape(a["decision"].get("reason", ""))}</div></div>' for a in acts)
         rows.append(f"<tr><td>{who}</td><td>{bd}</td><td>{escape(e['place'])}</td><td class='num'>{e['n']}</td></tr>")
     return (totals + '<div class="scroll-x"><table class="table"><thead><tr><th>Paid to</th><th>Broker-dealer</th><th>Location</th>'
             f'<th>Filings</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
@@ -947,6 +967,7 @@ def main() -> None:
         for r in recs:
             by_acc[r["accessionnumber"]].append(pid)
     recipients = load_recipients(con)
+    rec_actions = load_recipient_actions(con)
     for pid in with_pages:
         p = persons[pid]
         d = DIST / "p" / p["slug"]
@@ -954,7 +975,7 @@ def main() -> None:
         (d / "index.html").write_text(person_page(
             p, records[pid], confirmed.get(pid, []), offering, issuer_pages,
             co_html=coraisers_block(pid, records[pid], by_acc, persons, confirmed, with_pages),
-            rec_html=recipients_block(records[pid], recipients, offering)))
+            rec_html=recipients_block(records[pid], recipients, offering, rec_actions)))
     for cik, info in ranked_issuers[:max(budget, 0)]:
         d = DIST / "i" / str(int(cik))
         d.mkdir(parents=True)
