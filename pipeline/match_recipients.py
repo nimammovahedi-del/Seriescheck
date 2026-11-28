@@ -11,6 +11,10 @@ for the same names among the parties to SEC actions:
                the release places the person in a state where the recipient
                is based
 
+Large broker-dealers are named in dozens or hundreds of SEC actions; a firm
+matched to more than MAX_FIRM_ACTIONS actions is left out, since a reader is
+better served by its BrokerCheck record (linked on every page).
+
 Like person matches, nothing is published until a pair is confirmed in
 review/recipient_decisions.jsonl. The queue is written to
 review/recipient_queue.jsonl.
@@ -20,11 +24,12 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from .common import REVIEW, clean, db, looks_like_entity, name_tokens
-from .match import core_name, excerpt, focused_excerpts, party_key, states_near
+from .match import FETCH_BUDGET, core_name, excerpt, focused_excerpts, party_key, release_text, states_near
 
 GENERIC = {"CAPITAL", "SECURITIES", "FINANCIAL", "PARTNERS", "GROUP", "INVESTMENTS", "INVESTMENT",
            "ADVISORS", "ADVISERS", "MARKETS", "HOLDINGS", "MANAGEMENT", "BROKERAGE", "WEALTH",
@@ -57,7 +62,15 @@ def load_recipient_decisions() -> dict[tuple[str, str], dict]:
     return out
 
 
-def main() -> None:
+MAX_FIRM_ACTIONS = 5
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fetch-texts", type=int, default=0, metavar="N",
+                    help="fetch up to N release texts for firm candidates (needs sec.gov access)")
+    args = ap.parse_args(argv)
+    FETCH_BUDGET["left"] = args.fetch_texts
     con = db()
     if not con.execute("SELECT 1 FROM sqlite_master WHERE name='recipients'").fetchone():
         print("no recipients table")
@@ -116,6 +129,16 @@ def main() -> None:
                 if near & e["states"]:
                     cands.append((e, p["action_id"], p["party"], "individual"))
 
+    per_firm = Counter(e["key"] for e, _, _, kind in cands if kind == "firm")
+    cands = [c for c in cands if c[3] != "firm" or per_firm[c[0]["key"]] <= MAX_FIRM_ACTIONS]
+    print(f"{len(cands)} candidates after leaving out {sum(1 for k, v in per_firm.items() if v > MAX_FIRM_ACTIONS)} "
+          f"large firms named in more than {MAX_FIRM_ACTIONS} actions")
+    for e, aid, _, kind in cands:
+        if kind == "firm" and aid not in texts and aid in actions:
+            t = release_text(con, aid, actions[aid]["url"])
+            if t:
+                texts[aid] = t
+    con.commit()
     decided = load_recipient_decisions()
     REVIEW.mkdir(exist_ok=True)
     out = REVIEW / "recipient_queue.jsonl"

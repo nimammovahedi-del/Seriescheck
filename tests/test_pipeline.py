@@ -194,7 +194,7 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("Print this check", html)
         # Company search shards hold every issuer, keyed by the start of the name.
         co = json.loads((dist / "search" / "co" / "index.json").read_text())
-        names = [e[0] for s in co for e in json.loads((dist / "search" / "co" / f"{s.replace(' ', '_')}.json").read_text())]
+        names = [e[0] for i in range(len(co)) for e in json.loads((dist / "search" / "co" / f"{i}.json").read_text())]
         self.assertIn("Zephyr Widgets Inc", names)
         self.assertIn("Orchard Fund LP", names)
         self.assertIn("Quarry Example Homes LLC", names)   # Reg A issuer
@@ -227,7 +227,7 @@ class PipelineTest(unittest.TestCase):
             self.assertIn("Nimbus Gadgets Inc", (dist / "data" / "raised-after-an-action.csv").read_text())
             self.assertIn("<item>", (dist / "feed.xml").read_text())
             co = json.loads((dist / "search" / "co" / "index.json").read_text())
-            flagged = [e for s in co for e in json.loads((dist / "search" / "co" / f"{s.replace(' ', '_')}.json").read_text())
+            flagged = [e for i in range(len(co)) for e in json.loads((dist / "search" / "co" / f"{i}.json").read_text())
                        if e[8]]
             self.assertTrue(flagged)
         finally:

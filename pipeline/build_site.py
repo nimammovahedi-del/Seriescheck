@@ -34,6 +34,7 @@ MAX_FILES = 19_000          # headroom under Cloudflare's 20,000-file limit
 MAX_PERSON_PAGES = 14_000
 MIN_ISSUERS_FOR_PAGE = 3
 SHARD_MAX_ENTRIES = 3_000
+CO_SHARD_MAX = 4_000
 SITE = ROOT / "site"
 
 
@@ -336,7 +337,9 @@ def recipients_block(recs: list[dict], recipients: dict, offering: dict, rec_act
             f'<th>Filings</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
             '<p class="muted small" style="margin-top:14px;max-width:52em">From the "sales compensation" part of Form D. A CRD number '
             'is FINRA\'s registration ID; follow the link to check it on BrokerCheck. "No CRD listed" means the filer gave none, '
-            'which can happen for foreign firms or people not registered as brokers.</p>')
+            'which can happen for foreign firms or people not registered as brokers. A broker or finder is flagged with an '
+            'enforcement action only after two reviews; large broker-dealers named in many SEC actions are not matched here, '
+            'so check their BrokerCheck record.</p>')
 
 
 def coraisers_block(pid: str, recs: list[dict], by_acc: dict, persons: dict, confirmed: dict, with_pages: set) -> str:
@@ -739,35 +742,25 @@ def shard_entries(persons, records, slugs_with_pages, confirmed):
         ]
 
 
-def layout_shards(entries) -> dict[str, list]:
-    """Group (key, entry) pairs into shards named by a key prefix, splitting any
-    prefix that holds more than SHARD_MAX_ENTRIES entries."""
-    by_key: dict[str, list] = defaultdict(list)
-    for key, e in entries:
-        by_key[key].append(e)
-    shards: dict[str, list] = {}
-
-    def split(prefix: str, names: list[str]) -> None:
-        total = sum(len(by_key[n]) for n in names)
-        if total <= SHARD_MAX_ENTRIES or all(len(n) <= len(prefix) for n in names):
-            shards[prefix or "_"] = [e for n in names for e in by_key[n]]
-            return
-        groups: dict[str, list[str]] = defaultdict(list)
-        for n in names:
-            groups[n[: len(prefix) + 1]].append(n)
-        for sub, ns in groups.items():
-            split(sub, ns)
-
-    split("", sorted(by_key))
+def layout_shards(entries, max_entries: int = 0) -> list[tuple[str, list]]:
+    """Sort (key, entry) pairs by key and cut them into runs of about
+    max_entries. Each shard is named by its first key; the browser finds the
+    shards whose key range can hold a query by comparing against those names."""
+    n = max_entries or SHARD_MAX_ENTRIES
+    items = sorted(entries, key=lambda kv: kv[0])
+    shards: list[tuple[str, list]] = []
+    for i in range(0, len(items), n):
+        chunk = items[i:i + n]
+        shards.append((chunk[0][0] if i else "", [e for _, e in chunk]))
     return shards
 
 
-def write_shard_dir(shards: dict[str, list], out) -> int:
+def write_shard_dir(shards: list[tuple[str, list]], out) -> int:
+    """Shards are written as 0.json, 1.json, ...; index.json lists their first keys."""
     out.mkdir(parents=True, exist_ok=True)
-    for prefix, items in shards.items():
-        name = prefix.replace(" ", "_")
-        (out / f"{name}.json").write_text(json.dumps(items, separators=(",", ":")))
-    (out / "index.json").write_text(json.dumps(sorted(shards), separators=(",", ":")))
+    for i, (_, items) in enumerate(shards):
+        (out / f"{i}.json").write_text(json.dumps(items, separators=(",", ":")))
+    (out / "index.json").write_text(json.dumps([k for k, _ in shards], separators=(",", ":")))
     return len(shards) + 1
 
 
@@ -1012,7 +1005,8 @@ def main() -> None:
 
     shard_files = write_shards(shard_entries(persons, records, with_pages, confirmed))
     companies = company_entries(con, persons, records, confirmed)
-    co_shards = layout_shards((company_key(e[0]), e) for e in companies.values() if company_key(e[0]))
+    co_shards = layout_shards(((company_key(e[0]), e) for e in companies.values() if company_key(e[0])), CO_SHARD_MAX)
+    print(f"company search: {len(companies)} issuers in {len(co_shards)} shards")
     files += shard_files + len(co_shards) + 1
     budget = MAX_FILES - files - len(with_pages) - 20
     ranked_issuers = sorted(issuers.items(), key=lambda kv: (
