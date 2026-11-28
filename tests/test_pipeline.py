@@ -125,11 +125,16 @@ class PipelineTest(unittest.TestCase):
             "action_id": "litigation:LR-99999", "kind": "litigation", "release_no": "LR-99999",
             "date": "2022-05-01", "respondents": "Quentin R. Testperson and Zephyr Widgets, Inc.",
             "url": "https://example.invalid/lr-99999", "file_number": "", "documents": "",
+        }, {
+            "action_id": "admin:33-99998", "kind": "admin", "release_no": "33-99998",
+            "date": "2023-02-01", "respondents": "Examplefirm Securities LLC",
+            "url": "https://example.invalid/33-99998.pdf", "file_number": "", "documents": "",
         }])
         con.commit()
         con.close()
         cls.run_mod("pipeline.resolve")
         cls.run_mod("pipeline.match")
+        cls.run_mod("pipeline.match_recipients")
 
     @classmethod
     def tearDownClass(cls):
@@ -166,6 +171,8 @@ class PipelineTest(unittest.TestCase):
         self.assertNotIn("M", by_mi)   # conflicting middle initial is excluded
         queue = (self.tmp / "review" / "queue.jsonl").read_text()
         self.assertIn("LR-99999", queue)
+        rq = [json.loads(x) for x in (self.tmp / "review" / "recipient_queue.jsonl").read_text().splitlines()]
+        self.assertEqual([(r["recipient_key"], r["action_id"]) for r in rq], [("crd:123456", "admin:33-99998")])
 
     def test_site_builds_and_publishes_only_reviewed_links(self):
         out = self.run_mod("pipeline.build_site")
@@ -205,11 +212,16 @@ class PipelineTest(unittest.TestCase):
         dec = self.tmp / "review" / "decisions.jsonl"
         dec.write_text(json.dumps({"person_id": old_pid, "action_id": "litigation:LR-99999",
                                    "decision": "confirmed", "reason": "Test reason."}) + "\n")
+        rdec = self.tmp / "review" / "recipient_decisions.jsonl"
+        rdec.write_text(json.dumps({"recipient_key": "crd:123456", "action_id": "admin:33-99998",
+                                    "decision": "confirmed", "reason": "Same firm and CRD."}) + "\n")
         try:
             stats = json.loads(self.run_mod("pipeline.build_site").strip().splitlines()[-1])
             self.assertEqual(stats["people_with_matches"], 1)
             page = next((self.tmp / "dist" / "p").glob("*/index.html")).read_text()
             self.assertIn("LR-99999", page)
+            self.assertIn("33-99998", page)
+            self.assertIn("Same firm and CRD.", page)
             dist = self.tmp / "dist"
             self.assertIn("LR-99999", (dist / "data" / "reviewed-links.csv").read_text())
             self.assertIn("Nimbus Gadgets Inc", (dist / "data" / "raised-after-an-action.csv").read_text())
@@ -220,6 +232,7 @@ class PipelineTest(unittest.TestCase):
             self.assertTrue(flagged)
         finally:
             dec.unlink()
+            rdec.unlink()
 
 
 class DocumentTest(unittest.TestCase):
