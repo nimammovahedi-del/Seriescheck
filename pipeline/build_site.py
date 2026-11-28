@@ -52,15 +52,25 @@ def money(v: str | None) -> str:
     return f"${n:,.0f}"
 
 
-EXEMPTIONS = {"06b": "Rule 506(b)", "06c": "Rule 506(c)", "04": "Rule 504",
+EXEMPTIONS = {"06b": "Rule 506(b)", "06c": "Rule 506(c)", "06": "Rule 506", "04": "Rule 504",
               "3C": "Investment Company Act 3(c)", "4a5": "Section 4(a)(5)"}
 
 
 def exemptions(v: str | None) -> str:
+    """'06b,3C,3C.1' -> 'Rule 506(b), Investment Company Act 3(c)(1)'."""
     if not v:
         return ""
-    parts = [p.strip() for p in v.replace(",", " ").split()]
-    return ", ".join(EXEMPTIONS.get(p, EXEMPTIONS.get(p.split(".")[0], p)) for p in parts)
+    out: list[str] = []
+    for code in v.replace(",", " ").split():
+        base, _, sub = code.partition(".")
+        label = EXEMPTIONS.get(base, base)
+        if sub and base == "3C":
+            label = f"Investment Company Act 3(c)({sub})"
+        if label not in out:
+            out.append(label)
+    if any("3(c)(" in x for x in out):
+        out = [x for x in out if x != "Investment Company Act 3(c)"]
+    return ", ".join(out)
 
 
 def page(title: str, body: str, *, depth: int, description: str = "") -> str:
@@ -189,15 +199,15 @@ def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
 def feed_page(entries: list[dict]) -> str:
     items = "".join(
         f"<tr><td>{escape(e['filed'])}</td><td><a href='../p/{escape(e['slug'])}/'>{escape(e['name'])}</a></td>"
-        f"<td>{escape(e['issuer'])}</td><td>{escape(e['action_date'])}</td>"
+        f"<td>{escape(e['issuer'])}</td><td>{escape(e['action_date'])}</td><td>{e['gap']}</td>"
         f"<td><a href='{escape(e['action_url'])}'>{escape(e['action_no'])}</a></td></tr>"
         for e in entries[:500])
     body = f"""<h1>Raised after an SEC action</h1>
 <p class="lede">Form D filings naming a person after a reviewed SEC action that names the same
 person. A filing after an action is not by itself improper. Rule 506(d) bars some offerings
 for a period after certain orders and judgments, and whether it applies depends on the action.</p>
-<table><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>SEC action</th><th>Record</th></tr></thead>
-<tbody>{items or '<tr><td colspan=5>No reviewed matches yet.</td></tr>'}</tbody></table>"""
+<table><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>SEC action</th><th>Years later</th><th>Record</th></tr></thead>
+<tbody>{items or '<tr><td colspan=6>No reviewed matches yet.</td></tr>'}</tbody></table>"""
     return page(f"Raised after an SEC action | {SITE_NAME}", body, depth=1)
 
 
@@ -295,7 +305,8 @@ def main() -> None:
         first = acts[0]
         for r in records[pid]:
             if r["filing_date"] > first["date"]:
-                feed.append({"filed": r["filing_date"], "slug": p["slug"], "name": p["name"],
+                gap = (datetime.fromisoformat(r["filing_date"]) - datetime.fromisoformat(first["date"])).days / 365.25
+                feed.append({"filed": r["filing_date"], "slug": p["slug"], "name": p["name"], "gap": f"{gap:.1f}",
                              "issuer": r["issuer"] or "", "action_date": first["date"],
                              "action_url": first["url"], "action_no": first["release_no"]})
     feed.sort(key=lambda e: e["filed"], reverse=True)
