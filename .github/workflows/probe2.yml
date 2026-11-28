@@ -1,0 +1,32 @@
+name: Probe round 3 sources
+
+# Saves small samples of the SEC sources to the data-probe branch so the
+# parsers can be checked against the real formats. Run by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [pipeline/probe2.py, .github/workflows/probe2.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pipeline.probe2
+      - name: Commit samples to data-probe
+        run: |
+          git config user.name "seriescheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan data-probe2
+          git rm -rq --cached .
+          git add -f probe2
+          git commit -qm "Source samples from run ${{ github.run_id }}"
+          git push -f origin data-probe2
