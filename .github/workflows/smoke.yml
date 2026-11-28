@@ -27,7 +27,7 @@ jobs:
             code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path")
             echo "$code $path" | tee -a sample/status.txt
           done
-          for path in / /method/ /style.css /no-such-page; do
+          for path in / /method/ /style.css /feed.xml /sitemap.xml /robots.txt /img/og.png /search/co/index.json /data/reviewed-links.csv /data/raised-after-an-action.csv /no-such-page; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://seriescheck.pages.dev$path")
             echo "$code pages.dev$path" | tee -a sample/status.txt
           done
@@ -35,6 +35,9 @@ jobs:
           curl -sf "$SITE/feed/" -o sample/feed.html
           curl -sf "$SITE/style.css" -o sample/style.css
           curl -sf "$SITE/search.js" -o sample/search.js
+          curl -sf "https://seriescheck.pages.dev/feed.xml" -o sample/feed.xml || true
+          curl -sf "https://seriescheck.pages.dev/data/reviewed-links.csv" -o sample/reviewed-links.csv || true
+          curl -sf "https://seriescheck.pages.dev/search/co/index.json" -o sample/co-index.json || true
           curl -sf "$SITE/search/index.json" -o sample/search/index.json
           first=$(python3 -c "import json;print(json.load(open('sample/search/index.json'))[len(json.load(open('sample/search/index.json')))//2])")
           curl -sf "$SITE/search/$first.json" -o "sample/search/$first.json"

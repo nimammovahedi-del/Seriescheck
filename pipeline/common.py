@@ -22,6 +22,7 @@ DIST = Path(os.environ.get("SERIESCHECK_DIST", ROOT / "dist"))
 REVIEW = Path(os.environ.get("SERIESCHECK_REVIEW", ROOT / "review"))
 
 SITE_NAME = "Seriescheck"
+SITE_URL = "https://seriescheck.pages.dev"
 # The SEC asks automated clients to identify themselves with a contact email.
 # https://www.sec.gov/os/accessing-edgar-data
 SEC_CONTACT = os.environ.get("SEC_CONTACT", "benswolo7776@gmail.com")

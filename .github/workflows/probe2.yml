@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install pypdf==5.1.0
       - run: python -m pipeline.probe2
       - name: Commit samples to data-probe
         run: |

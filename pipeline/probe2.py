@@ -21,19 +21,21 @@ OUT = ROOT / "probe2"
 PLAIN_UA = "Mozilla/5.0 (compatible; Seriescheck research tool)"
 
 SEC_PAGES = {
-    "sec_markets_index.html": "https://www.sec.gov/data-research/sec-markets-data",
-    "crowdfunding_index.html": "https://www.sec.gov/data-research/sec-markets-data/crowdfunding-offerings-data-sets",
-    "rega_index.html": "https://www.sec.gov/data-research/sec-markets-data/regulation-a-data-sets",
-    "lr_26683.html": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26683",
-    "lr_26600.html": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26600",
+    "rega_index.html": "https://www.sec.gov/data-research/sec-markets-data/regulation-data-sets",
+    "lr_index.html": "https://www.sec.gov/enforcement-litigation/litigation-releases",
+}
+SEC_PDFS = {
+    "comp26683.pdf": "https://www.sec.gov/files/litigation/complaints/2026/comp26683.pdf",
+    "judg26600.pdf": "https://www.sec.gov/files/litigation/litreleases/2026/judg26600.pdf",
 }
 STATE_PAGES = {
-    "tx_ssb_home.html": "https://www.ssb.texas.gov/",
-    "tx_ssb_enforcement.html": "https://www.ssb.texas.gov/news-publications/enforcement-actions",
-    "tx_ssb_orders.html": "https://www.ssb.texas.gov/enforcement/enforcement-actions",
-    "ca_dfpi_home.html": "https://dfpi.ca.gov/",
-    "ca_dfpi_enforcement.html": "https://dfpi.ca.gov/enforcement-actions/",
-    "ca_dfpi_search.html": "https://dfpi.ca.gov/consumers/enforcement-actions/",
+    "tx_robots.txt": "https://www.ssb.texas.gov/robots.txt",
+    "tx_admin.html": "https://www.ssb.texas.gov/news-publications/enforcement-actions-administrative",
+    "tx_admin_p2.html": "https://www.ssb.texas.gov/news-publications/enforcement-actions-administrative?page=1",
+    "tx_civil.html": "https://www.ssb.texas.gov/news-publications/enforcement-actions-criminal-civil",
+    "ca_robots.txt": "https://dfpi.ca.gov/robots.txt",
+    "ca_orders.html": "https://dfpi.ca.gov/rules-enforcement/actions_and_orders/?searchStudioQuery=&isGrid=false&facets=&orderBy=&start=0",
+    "ca_orders_sec.html": "https://dfpi.ca.gov/rules-enforcement/actions_and_orders/?searchStudioQuery=securities&isGrid=false&facets=&orderBy=&start=0",
 }
 
 
@@ -96,6 +98,19 @@ def main() -> None:
                 sample_zip(url, key, report)
             except Exception as exc:  # noqa: BLE001
                 report[key] = {"error": str(exc)[:300], "url": url}
+
+    for fname, url in SEC_PDFS.items():
+        try:
+            from pypdf import PdfReader
+            body = fetch(url)
+            reader = PdfReader(io.BytesIO(body))
+            text = "\n".join((pg.extract_text() or "") for pg in reader.pages)
+            (OUT / (fname + ".txt")).write_text(text[:60000])
+            report["sec"][fname] = {"bytes": len(body), "pages": len(reader.pages), "chars": len(text)}
+        except Exception as exc:  # noqa: BLE001
+            report["sec"][fname] = {"error": str(exc)[:300]}
+    if "lr_index.html" in pages:
+        report["sec"]["lr_index.html"]["doc_links"] = links(pages["lr_index.html"], r"\.pdf$|lr-\d+")[:60]
 
     for fname, url in STATE_PAGES.items():
         status, body = plain_get(url)
