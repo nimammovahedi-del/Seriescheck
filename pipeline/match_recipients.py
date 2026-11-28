@@ -42,7 +42,13 @@ def _none(v) -> str:
 
 
 def recipient_key(name: str, crd: str) -> str:
+    crd = (crd or "").strip().lstrip("0")
     return f"crd:{crd}" if crd else f"name:{clean(name)}"
+
+
+def norm_key(key: str) -> str:
+    """Filings write the same CRD with and without leading zeros."""
+    return "crd:" + key[4:].lstrip("0") if key.startswith("crd:") else key
 
 
 def distinctive(core: str) -> bool:
@@ -58,7 +64,7 @@ def load_recipient_decisions() -> dict[tuple[str, str], dict]:
         for line in path.read_text().splitlines():
             if line.strip():
                 d = json.loads(line)
-                out[(d["recipient_key"], d["action_id"])] = d
+                out[(norm_key(d["recipient_key"]), d["action_id"])] = d
     return out
 
 
