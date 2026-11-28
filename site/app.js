@@ -135,4 +135,24 @@
       { duration: 1100, delay: 150 + i * 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   });
 
+
+  // ---------------------------------------------------------- print, CSV
+  document.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+  document.querySelectorAll("[data-csv]").forEach((b) => b.addEventListener("click", () => {
+    const table = document.querySelector(`[data-table="${b.dataset.csv}"] table`);
+    if (!table) return;
+    const cell = (c) => c.innerText.replace(/\s+/g, " ").trim();
+    const rows = [...table.rows].map((r) => [...r.cells].map(cell));
+    // Add the EDGAR link for each filing as a last column.
+    rows.forEach((r, i) => {
+      if (i === 0) { r.push("SEC filing link"); return; }
+      const link = [...table.rows[i].querySelectorAll("a[href]")].find((a) => a.href.includes("/Archives/edgar/"));
+      r.push(link ? link.href : "");
+    });
+    const csv = rows.map((r) => r.map((v) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv + "\n"], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: b.dataset.name || "filings.csv" });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }));
 })();

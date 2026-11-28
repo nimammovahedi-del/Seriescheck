@@ -148,6 +148,16 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("brokercheck.finra.org/firm/summary/123456", html)
         self.assertIn("Ivy Finderly", html)
         self.assertIn("no CRD listed", html)
+        self.assertIn('property="og:image"', html)
+        self.assertIn("Print this check", html)
+        # Company search shards hold every issuer, keyed by the start of the name.
+        co = json.loads((dist / "search" / "co" / "index.json").read_text())
+        names = [e[0] for s in co for e in json.loads((dist / "search" / "co" / f"{s.replace(' ', '_')}.json").read_text())]
+        self.assertIn("Zephyr Widgets Inc", names)
+        self.assertIn("Orchard Fund LP", names)
+        for f in ("feed.xml", "sitemap.xml", "robots.txt", "data/raised-after-an-action.csv", "data/reviewed-links.csv"):
+            self.assertTrue((dist / f).exists(), f)
+        self.assertIn("/p/", (dist / "sitemap.xml").read_text())
 
     def test_zz_old_person_ids_carry_over(self):
         """A decision saved under an id from a smaller data set still applies."""
@@ -161,6 +171,14 @@ class PipelineTest(unittest.TestCase):
             self.assertEqual(stats["people_with_matches"], 1)
             page = next((self.tmp / "dist" / "p").glob("*/index.html")).read_text()
             self.assertIn("LR-99999", page)
+            dist = self.tmp / "dist"
+            self.assertIn("LR-99999", (dist / "data" / "reviewed-links.csv").read_text())
+            self.assertIn("Nimbus Gadgets Inc", (dist / "data" / "raised-after-an-action.csv").read_text())
+            self.assertIn("<item>", (dist / "feed.xml").read_text())
+            co = json.loads((dist / "search" / "co" / "index.json").read_text())
+            flagged = [e for s in co for e in json.loads((dist / "search" / "co" / f"{s.replace(' ', '_')}.json").read_text())
+                       if e[8]]
+            self.assertTrue(flagged)
         finally:
             dec.unlink()
 

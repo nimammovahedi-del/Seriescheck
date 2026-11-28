@@ -15,13 +15,16 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import csv
 import math
+import re
 import shutil
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from html import escape
+from urllib.parse import quote
 
-from .common import DIST, ROOT, SITE_NAME, db, looks_like_entity
+from .common import DIST, ROOT, SITE_NAME, SITE_URL, db, looks_like_entity
 from .fetch_actions import split_parties
 from .match import core_name, issuer_overlap, load_decisions
 from .resolve import iso
@@ -135,13 +138,26 @@ FOOTER = f"""<footer>
 </footer>"""
 
 
-def page(title: str, body: str, *, description: str = "") -> str:
+def social_meta(title: str, desc: str, path: str) -> str:
+    """Canonical address and link-preview tags. Every page shares one preview image."""
+    url = SITE_URL + path
+    return (f'<link rel="canonical" href="{escape(url)}">\n'
+            f'<meta property="og:type" content="website"><meta property="og:site_name" content="{SITE_NAME}">\n'
+            f'<meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(desc)}">\n'
+            f'<meta property="og:url" content="{escape(url)}"><meta property="og:image" content="{SITE_URL}/img/og.png">\n'
+            f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n'
+            f'<meta name="twitter:card" content="summary_large_image">\n'
+            f'<link rel="alternate" type="application/rss+xml" title="{SITE_NAME}: raised after an SEC action" href="/feed.xml">')
+
+
+def page(title: str, body: str, *, description: str = "", path: str = "") -> str:
     desc = description or "Fundraising history from SEC Form D filings, linked to public SEC enforcement records."
     return bust(f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
+{social_meta(title, desc, path) if path else ""}
 <meta name="theme-color" content="#000000">
 <script>(function(){{try{{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.dataset.theme="light"}}catch(e){{}}}})()</script>
 <link rel="icon" href="/img/mark.svg" type="image/svg+xml">
@@ -409,19 +425,22 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
   <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed SEC actions</span></div>
 </div>
 {after}
+<div class="tools no-print"><button class="btn btn-line" type="button" data-print>Print this check</button>
+<button class="btn btn-line" type="button" data-csv="filings" data-name="{escape(p['slug'])}-form-d-filings.csv">Download filings (CSV)</button></div>
+<p class="print-only small">Checked {date.today().isoformat()} at {SITE_URL.split('//')[1]}/p/{escape(p['slug'])}/ · Sources: SEC Form D data sets and SEC enforcement records. A link to an SEC action means public records appear to name the same person, not that they did anything wrong in any raise shown.</p>
 </div></section>
 <section class="block"><div class="wrap"><h2>Timeline</h2>{timeline_svg(recs, acts)}</div></section>
 <section class="block"><div class="wrap"><h2>SEC actions</h2>{actions_block(acts)}</div></section>
 <section class="block"><div class="wrap"><h2>Issuers</h2>{graph_svg(p['name'], recs, linked, issuer_pages)}</div></section>
 {f'<section class="block"><div class="wrap"><h2>Named alongside</h2>{co_html}</div></section>' if co_html else ''}
 {f'<section class="block"><div class="wrap"><h2>Paid to sell these raises</h2>{rec_html}</div></section>' if rec_html else ''}
-<section class="block"><div class="wrap"><h2>Form D filings that name this person</h2>
+<section class="block" data-table="filings"><div class="wrap"><h2>Form D filings that name this person</h2>
 {filings_table(recs, offering, first_action, issuer_pages)}
 <p class="muted small" style="margin-top:22px;max-width:52em">Form D is filed by the company, not by the person, and the SEC
 does not approve it. Names and addresses are as the filer typed them. Records were grouped into this person because the names
 agree and they share an issuer, a street address, or a city and middle initial. <a href="/method/">More on matching</a>.</p>
 </div></section>"""
-    return page(f"{p['name']} | {SITE_NAME}", body, description=f"{p['name']}: {summary}")
+    return page(f"{p['name']} | {SITE_NAME}", body, description=f"{p['name']}: {summary}", path=f"/p/{p['slug']}/")
 
 
 def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
@@ -440,7 +459,8 @@ def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
 <div class="scroll-x"><table class="table"><thead><tr><th>Person</th><th>Issuers</th><th>Years</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="muted small" style="margin-top:18px">Only people with their own page are listed. Search finds everyone else.</p>
 </div></section>"""
-    return page(f"{name} | {SITE_NAME}", body)
+    return page(f"{name} | {SITE_NAME}", body, path=f"/i/{int(cik)}/",
+                description=f"People named on SEC Form D filings for {name}, CIK {int(cik)}.")
 
 
 def feed_rows(entries: list[dict], limit: int) -> str:
@@ -579,6 +599,9 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
   <div class="fact"><b>{n_issuers:,}</b><span>Issuers they raised for after</span></div>
   <div class="fact"><b>{median}</b><span>Median years to the next raise</span></div>
 </div>
+<div class="tools"><a class="btn btn-line" href="/data/raised-after-an-action.csv" download>Download this list (CSV)</a>
+<a class="btn btn-line" href="/data/reviewed-links.csv" download>All reviewed links (CSV)</a>
+<a class="btn btn-line" href="/feed.xml">RSS feed</a></div>
 </div></section>
 <section class="block"><div class="wrap">
 <div class="chart-grid">
@@ -601,7 +624,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 <div class="empty" data-none hidden>No one matches these filters.</div>
 </div></section>
 <script src="/after.js" defer></script>"""
-    return page(f"Raised after an SEC action | {SITE_NAME}", body,
+    return page(f"Raised after an SEC action | {SITE_NAME}", body, path="/feed/",
                 description="People named in a reviewed SEC action who later raised money again, from SEC Form D filings.")
 
 
@@ -625,16 +648,18 @@ def shard_entries(persons, records, slugs_with_pages, confirmed):
         ]
 
 
-def write_shards(entries) -> int:
-    by_surname: dict[str, list] = defaultdict(list)
-    for surname, e in entries:
-        by_surname[surname].append(e)
+def layout_shards(entries) -> dict[str, list]:
+    """Group (key, entry) pairs into shards named by a key prefix, splitting any
+    prefix that holds more than SHARD_MAX_ENTRIES entries."""
+    by_key: dict[str, list] = defaultdict(list)
+    for key, e in entries:
+        by_key[key].append(e)
     shards: dict[str, list] = {}
 
     def split(prefix: str, names: list[str]) -> None:
-        total = sum(len(by_surname[n]) for n in names)
+        total = sum(len(by_key[n]) for n in names)
         if total <= SHARD_MAX_ENTRIES or all(len(n) <= len(prefix) for n in names):
-            shards[prefix or "_"] = [e for n in names for e in by_surname[n]]
+            shards[prefix or "_"] = [e for n in names for e in by_key[n]]
             return
         groups: dict[str, list[str]] = defaultdict(list)
         for n in names:
@@ -642,13 +667,60 @@ def write_shards(entries) -> int:
         for sub, ns in groups.items():
             split(sub, ns)
 
-    split("", sorted(by_surname))
-    out = DIST / "search"
+    split("", sorted(by_key))
+    return shards
+
+
+def write_shard_dir(shards: dict[str, list], out) -> int:
     out.mkdir(parents=True, exist_ok=True)
     for prefix, items in shards.items():
-        (out / f"{prefix}.json").write_text(json.dumps(items, separators=(",", ":")))
+        name = prefix.replace(" ", "_")
+        (out / f"{name}.json").write_text(json.dumps(items, separators=(",", ":")))
     (out / "index.json").write_text(json.dumps(sorted(shards), separators=(",", ":")))
     return len(shards) + 1
+
+
+def write_shards(entries) -> int:
+    return write_shard_dir(layout_shards(entries), DIST / "search")
+
+
+def company_key(name: str) -> str:
+    """Search key for an issuer: upper case ASCII letters and digits, single
+    spaces, without a leading "THE". The browser applies the same rule."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().upper()
+    s = " ".join(re.sub(r"[^A-Z0-9 ]+", " ", s).split())
+    return s[4:] if s.startswith("THE ") else s
+
+
+def company_entries(con, persons, records, confirmed) -> dict[str, list]:
+    """One search entry per issuer CIK, from every Form D that names it:
+    [name, cik, place, filings, first year, last year, has page, people, flagged people]."""
+    latest: dict[str, tuple] = {}
+    counts: Counter = Counter()
+    years: dict[str, list] = {}
+    for cik, name, city, state, fdate in con.execute("""
+            SELECT i.cik, i.entityname, i.city, i.stateorcountry, s.filing_date
+            FROM issuers i JOIN submission s ON s.accessionnumber = i.accessionnumber"""):
+        if not cik or not (name or "").strip():
+            continue
+        d = iso(fdate or "")
+        counts[cik] += 1
+        y = years.setdefault(cik, [d, d])
+        y[0], y[1] = min(y[0], d), max(y[1], d)
+        if cik not in latest or d >= latest[cik][0]:
+            latest[cik] = (d, name.strip(), ", ".join(x for x in (_none(city), _none(state)) if x))
+    people: dict[str, set] = defaultdict(set)
+    for pid, recs in records.items():
+        for r in recs:
+            if r["cik"]:
+                people[r["cik"]].add(pid)
+    out = {}
+    for cik, (_, name, place) in latest.items():
+        ps = people.get(cik, set())
+        out[cik] = [name, int(cik), place, counts[cik], years[cik][0][:4], years[cik][1][:4], 0,
+                    len(ps), sum(1 for pid in ps if pid in confirmed)]
+    return out
 
 
 # ------------------------------------------------------------------ home
@@ -726,7 +798,71 @@ def common_subs(con, stats: dict) -> dict:
 
 
 def home(con, stats: dict, feed: list[dict]) -> str:
-    return bust(fill("_index.html", {**common_subs(con, stats), "FEED_ROWS": feed_rows(feed, 8)}))
+    social = social_meta("Seriescheck: check the raise before you wire",
+                         "Search anyone named in an SEC Form D fundraising notice. See their past raises and any SEC "
+                         "action that was reviewed and linked to them.", "/")
+    return bust(fill("_index.html", {**common_subs(con, stats), "FEED_ROWS": feed_rows(feed, 8), "SOCIAL": social}))
+
+
+
+# ------------------------------------------------------------------ exports
+
+def _csv(path, header: list[str], rows) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
+
+
+def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], slugs: list[str],
+                  issuer_pages: set[str]) -> int:
+    """CSV downloads, the RSS feed, the sitemap and robots.txt. Returns the number of files written."""
+    def person_url(e):
+        return f"{SITE_URL}/p/{e['slug']}/" if e["pid"] in with_pages else f"{SITE_URL}/?q={quote(e['name'])}"
+
+    _csv(DIST / "data" / "raised-after-an-action.csv",
+         ["person", "page", "places", "first_reviewed_action", "action_date", "action_url", "action_type",
+          "filings_after_action", "issuers_after_action", "total_sold_after_usd", "first_raise_after", "latest_raise",
+          "years_to_next_raise"],
+         ([e["name"], person_url(e), "; ".join(e["places"][:3]), e["acts"][0]["release_no"], e["acts"][0]["date"],
+           e["acts"][0]["url"], "court case" if e["acts"][0]["kind"] == "litigation" else "SEC order",
+           len(e["raises"]), "; ".join(dict.fromkeys(r["issuer"] for r in e["raises"] if r["issuer"])),
+           f"{e['sold']:.0f}", e["raises"][0]["filed"], e["latest"], f"{e['gap']:.1f}"]
+          for e in everyone if e["raises"]))
+    _csv(DIST / "data" / "reviewed-links.csv",
+         ["person", "page", "action", "action_date", "action_type", "action_title", "action_url", "link", "reason", "quote"],
+         ([e["name"], person_url(e), a["release_no"], a["date"], "court case" if a["kind"] == "litigation" else "SEC order",
+           a.get("title") or "", a["url"], a["decision"].get("link", ""), a["decision"].get("reason", ""),
+           a["decision"].get("quote", "")]
+          for e in everyone for a in e["acts"]))
+
+    built = datetime.now().strftime("%a, %d %b %Y 00:00:00 +0000")
+    items = []
+    for e in feed[:60]:
+        when = datetime.fromisoformat(e["filed"]).strftime("%a, %d %b %Y 00:00:00 +0000")
+        link = f"{SITE_URL}/p/{e['slug']}/"
+        title = f"{e['name']} named on a Form D for {e['issuer']}" if e["issuer"] else f"{e['name']} named on a new Form D"
+        desc = (f"Filed {e['filed']}, {e['gap']} years after SEC action {e['action_no']} ({e['action_date']}). "
+                f"A raise after an action is not by itself improper.")
+        items.append(f"<item><title>{escape(title)}</title><link>{escape(link)}</link>"
+                     f"<guid isPermaLink=\"false\">{escape(e['slug'] + '|' + e['filed'] + '|' + e['issuer'])}</guid>"
+                     f"<pubDate>{when}</pubDate><description>{escape(desc)}</description></item>")
+    (DIST / "feed.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
+        f"<title>{SITE_NAME}: raised after an SEC action</title><link>{SITE_URL}/feed/</link>"
+        f'<atom:link href="{SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>'
+        "<description>New SEC Form D filings that name someone linked to a reviewed SEC action.</description>"
+        f"<language>en-us</language><lastBuildDate>{built}</lastBuildDate>{''.join(items)}</channel></rss>\n")
+
+    today = date.today().isoformat()
+    urls = ["/", "/method/", "/feed/"] + [f"/p/{s}/" for s in slugs] + [f"/i/{int(c)}/" for c in sorted(issuer_pages)]
+    (DIST / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        + "".join(f"<url><loc>{escape(SITE_URL + u)}</loc><lastmod>{today}</lastmod></url>" for u in urls)
+        + "</urlset>\n")
+    (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /search/\nSitemap: {SITE_URL}/sitemap.xml\n")
+    return 5
 
 
 # ------------------------------------------------------------------ main
@@ -755,11 +891,17 @@ def main() -> None:
                 entry["people"][pid] = (persons[pid], pid in confirmed)
 
     shard_files = write_shards(shard_entries(persons, records, with_pages, confirmed))
-    files += shard_files
-    budget = MAX_FILES - files - len(with_pages) - 10
+    companies = company_entries(con, persons, records, confirmed)
+    co_shards = layout_shards((company_key(e[0]), e) for e in companies.values() if company_key(e[0]))
+    files += shard_files + len(co_shards) + 1
+    budget = MAX_FILES - files - len(with_pages) - 20
     ranked_issuers = sorted(issuers.items(), key=lambda kv: (
         not any(f for _, f in kv[1]["people"].values()), -len(kv[1]["people"])))
     issuer_pages = {cik for cik, _ in ranked_issuers[:max(budget, 0)]}
+    for cik in issuer_pages:
+        if cik in companies:
+            companies[cik][6] = 1
+    write_shard_dir(co_shards, DIST / "search" / "co")
 
     by_acc: dict[str, list[str]] = defaultdict(list)
     for pid, recs in records.items():
@@ -793,7 +935,9 @@ def main() -> None:
                              "action_url": first["url"], "action_no": first["release_no"]})
     feed.sort(key=lambda e: e["filed"], reverse=True)
     (DIST / "feed").mkdir()
-    (DIST / "feed" / "index.html").write_text(feed_page(after_people(persons, records, confirmed, offering)))
+    everyone = after_people(persons, records, confirmed, offering)
+    (DIST / "feed" / "index.html").write_text(feed_page(everyone))
+    write_exports(everyone, feed, with_pages, sorted(persons[pid]["slug"] for pid in with_pages), issuer_pages)
     (DIST / "404.html").write_text(page(f"Not found | {SITE_NAME}", """<section class="page-head"><div class="wrap">
 <span class="label">404</span><h1 class="h-l" style="margin-top:18px">Page not found.</h1>
 <p class="lede">This page may have moved when the data was rebuilt. <a href="/#top">Search by name</a> instead.</p></div></section>"""))
@@ -812,7 +956,7 @@ def main() -> None:
     (DIST / "index.html").write_text(home(con, stats, feed))
     (DIST / "method").mkdir()
     (DIST / "method" / "index.html").write_text(
-        page(f"Method | {SITE_NAME}", fill("_method.html", common_subs(con, stats)),
+        page(f"Method | {SITE_NAME}", fill("_method.html", common_subs(con, stats)), path="/method/",
              description="How Seriescheck groups Form D filings into people and links them to SEC actions."))
     total = sum(1 for p in DIST.rglob("*") if p.is_file())
     print(json.dumps({**stats, "files": total}))
