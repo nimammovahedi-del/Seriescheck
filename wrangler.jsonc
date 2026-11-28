@@ -1,0 +1,12 @@
+{
+  // Static-only Worker: Cloudflare serves dist/ directly. There is no script,
+  // so no request ever counts against Worker or database limits.
+  "name": "seriescheck",
+  "account_id": "605419df56f382e24ff5b0e9f69da85f",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

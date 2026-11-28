@@ -16,9 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("SERIESCHECK_DATA", ROOT / "data"))
 RAW = DATA / "raw"
-DB_PATH = DATA / "seriescheck.db"
-DIST = ROOT / "dist"
-REVIEW = ROOT / "review"
+DB_PATH = DATA / "seriescheck.db"     # rebuilt from the raw zips on every run
+STATE_PATH = DATA / "state.db"        # SEC actions and fetched release texts, kept between runs
+DIST = Path(os.environ.get("SERIESCHECK_DIST", ROOT / "dist"))
+REVIEW = Path(os.environ.get("SERIESCHECK_REVIEW", ROOT / "review"))
 
 SITE_NAME = "Seriescheck"
 # The SEC asks automated clients to identify themselves with a contact email.
@@ -54,12 +55,19 @@ def fetch(url: str, *, min_interval: float = 0.5, retries: int = 4) -> bytes:
     raise RuntimeError("unreachable")
 
 
-def db() -> sqlite3.Connection:
+def db(path: Path = DB_PATH, attach_state: bool = True) -> sqlite3.Connection:
+    """Open the main database, with the state database attached as `st`.
+    Unqualified table names resolve to whichever database holds them."""
     DATA.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
-    con.execute("PRAGMA journal_mode=WAL")
+    if attach_state and path != STATE_PATH:
+        con.execute("ATTACH DATABASE ? AS st", (str(STATE_PATH),))
     return con
+
+
+def state_db() -> sqlite3.Connection:
+    return db(STATE_PATH, attach_state=False)
 
 
 # ---------------------------------------------------------------- names
@@ -73,7 +81,10 @@ ENTITY_WORDS = {
     "MANAGEMENT", "ADVISORS", "ADVISERS", "VENTURES", "BANK", "PLC", "GMBH",
     "SA", "AG", "NV", "BV", "LIMITED", "ASSOCIATES", "INVESTMENTS",
     "SECURITIES", "FINANCIAL", "FOUNDATION", "ENTERPRISES", "PARTNERSHIP",
-    "MANAGER", "GP", "SPV", "SERIES", "PORTFOLIO", "ADVISORY",
+    "MANAGER", "GP", "SPV", "SERIES", "PORTFOLIO", "ADVISORY", "EXCHANGE",
+    "TRADING", "MEDIA", "SYSTEMS", "SOLUTIONS", "TECHNOLOGIES", "LENDING",
+    "PROPERTIES", "REALTY", "ESTATE", "ENERGY", "RESOURCES", "INTERNATIONAL",
+    "GLOBAL", "INDUSTRIES", "LABS", "PTY", "BHD", "SRL", "SAS", "KG",
 }
 
 
