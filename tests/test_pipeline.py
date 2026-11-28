@@ -149,6 +149,21 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("Ivy Finderly", html)
         self.assertIn("no CRD listed", html)
 
+    def test_zz_old_person_ids_carry_over(self):
+        """A decision saved under an id from a smaller data set still applies."""
+        import hashlib
+        old_pid = hashlib.sha1(b"0000000001-21-000002:101").hexdigest()[:12]
+        dec = self.tmp / "review" / "decisions.jsonl"
+        dec.write_text(json.dumps({"person_id": old_pid, "action_id": "litigation:LR-99999",
+                                   "decision": "confirmed", "reason": "Test reason."}) + "\n")
+        try:
+            stats = json.loads(self.run_mod("pipeline.build_site").strip().splitlines()[-1])
+            self.assertEqual(stats["people_with_matches"], 1)
+            page = next((self.tmp / "dist" / "p").glob("*/index.html")).read_text()
+            self.assertIn("LR-99999", page)
+        finally:
+            dec.unlink()
+
 
 class PartySplitTest(unittest.TestCase):
     def test_split(self):
