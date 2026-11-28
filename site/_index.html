@@ -4,6 +4,7 @@
 <title>Seriescheck: check the raise before you wire</title>
 <meta name="description" content="Search anyone named in an SEC Form D fundraising notice. See their past raises and any SEC action that was reviewed and linked to them.">
 <meta name="theme-color" content="#000000">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}})()</script>
 <link rel="icon" href="/img/mark.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/geist-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
@@ -51,31 +52,18 @@
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_LINKS}}</span><span class="cap">Links that passed two reviews</span></div>
 </section>
 
-<section class="story" data-story id="how">
-  <div class="story-pin">
-    <div class="wrap" style="width:100%">
-      <div class="story-grid">
-        <div class="story-text">
-          <i class="corner c-tl"></i><i class="corner c-tr"></i><i class="corner c-bl"></i><i class="corner c-br"></i>
-          <span class="eyebrow">How a check works</span>
-          <div class="story-step"><h3>Every Form D, every quarter.</h3><p>We load the SEC's quarterly Form D data: the issuer, the amount, the exemption claimed, and every person named.</p></div>
-          <div class="story-step"><h3>One person, many filings.</h3><p>Filings are grouped only when the name matches and an issuer, a street address, or a city and middle initial match too.</p></div>
-          <div class="story-step"><h3>Checked against SEC actions.</h3><p>Names are compared with {{N_ACTIONS}} SEC litigation releases and administrative proceedings. A name alone never counts.</p></div>
-          <div class="story-step"><h3>Two separate reviews.</h3><p>Each possible link is read against the SEC record twice. Of {{N_CANDIDATES}} possible links so far, {{N_LINKS}} passed both.</p></div>
-          <div class="story-step"><h3>Sourced, dated, correctable.</h3><p>Every page links to the original filings and SEC records, and says why each link was made.</p></div>
-          <div class="dots" role="tablist" aria-label="Steps"><i></i><i></i><i></i><i></i><i></i></div>
-        </div>
-        <div class="story-art" aria-hidden="true">
-          <div class="card">
-            <figure><img src="/img/gather.svg" alt=""></figure>
-            <figure><img src="/img/group.svg" alt=""></figure>
-            <figure><img src="/img/match.svg" alt=""></figure>
-            <figure><img src="/img/review.svg" alt=""></figure>
-            <figure><img src="/img/publish.svg" alt=""></figure>
-          </div>
-        </div>
-      </div>
+<section class="pad" id="how">
+  <div class="wrap">
+    <span class="label rv">How a check works</span>
+    <h2 class="h-l rv d1" style="margin-top:18px">Five steps, rebuilt every week.</h2>
+    <div class="steps">
+      <article class="step rv"><div class="art"><img src="/img/gather.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">01</span><h3>Every Form D, every quarter.</h3><p>We load the SEC's quarterly Form D data: the issuer, the amount, the exemption claimed, and every person named.</p></div></article>
+      <article class="step rv d1"><div class="art"><img src="/img/group.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">02</span><h3>One person, many filings.</h3><p>Filings are grouped only when the name matches and an issuer, a street address, or a city and middle initial match too.</p></div></article>
+      <article class="step rv d2"><div class="art"><img src="/img/match.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">03</span><h3>Checked against SEC actions.</h3><p>Names are compared with {{N_ACTIONS}} SEC litigation releases and administrative proceedings. A name alone never counts.</p></div></article>
+      <article class="step rv d3"><div class="art"><img src="/img/review.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">04</span><h3>Two separate reviews.</h3><p>Each possible link is read against the SEC record twice. Of {{N_CANDIDATES}} possible links so far, {{N_LINKS}} passed both.</p></div></article>
+      <article class="step rv d3"><div class="art"><img src="/img/publish.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">05</span><h3>Sourced, dated, correctable.</h3><p>Every page links to the original filings and SEC records, and says why each link was made.</p></div></article>
     </div>
+    <p style="margin-top:28px"><a class="btn btn-white" href="/method/">Read the method <span>→</span></a></p>
   </div>
 </section>
 

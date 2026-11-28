@@ -2,47 +2,75 @@
 <div class="crumbs"><a href="/">Seriescheck</a> / Method</div>
 <span class="label">Method</span>
 <h1 class="h-l" style="margin-top:18px">How a check works.</h1>
-<p class="lede">Every page is built from public SEC records. This page explains where the data comes from, how people are matched, and what the site cannot tell you.</p>
+<p class="lede">Public SEC records in, reviewed links out. Nothing is published on a name alone.</p>
 </div></section>
-<section class="block"><div class="wrap prose">
+
+<section class="block"><div class="wrap">
+<h2>The pipeline</h2>
+<ol class="flow" data-reveal>
+  <li><img src="/img/gather.svg" alt=""><b data-scramble>{{N_FILINGS}}</b><span>Form D filings loaded</span></li>
+  <li><img src="/img/group.svg" alt=""><b data-scramble>{{N_PEOPLE}}</b><span>people, grouped across filings</span></li>
+  <li><img src="/img/match.svg" alt=""><b data-scramble>{{N_ACTIONS}}</b><span>SEC actions compared</span></li>
+  <li><img src="/img/review.svg" alt=""><b data-scramble>{{N_CANDIDATES}}</b><span>possible links, each reviewed twice</span></li>
+  <li class="hl"><img src="/img/publish.svg" alt=""><b data-scramble>{{N_LINKS}}</b><span>links published, with sources</span></li>
+</ol>
+<p class="muted small" style="margin-top:14px">Rebuilt every week from the SEC's own files. Data covers {{RANGE}}.</p>
+</div></section>
+
+<section class="block"><div class="wrap">
 <h2>Sources</h2>
-<ul>
-<li><strong>Form D data sets.</strong> When a company or fund raises money privately under an exemption
-from registration, it files a short notice called Form D. The notice lists the issuer, the amount
-offered and sold, the exemption claimed, and its executive officers, directors and promoters
-("related persons"). The SEC publishes these notices as quarterly data files.</li>
-<li><strong>SEC litigation releases.</strong> Notices of civil lawsuits the SEC has filed in federal court,
-and of their outcomes.</li>
-<li><strong>SEC administrative proceedings.</strong> Orders and notices from the SEC's in-house proceedings.</li>
-</ul>
-<p>State securities regulators, FINRA, bankruptcy courts and criminal cases are not included yet. A
-person with no SEC action on this site may still have a record elsewhere.</p>
+<div class="src-grid">
+  <a class="src-card" href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"><span class="label">Fundraising</span><h3>Form D data sets</h3><p>Private raises: issuer, amount, exemption, and the people named.</p><i>sec.gov →</i></a>
+  <a class="src-card" href="https://www.sec.gov/enforcement-litigation/litigation-releases"><span class="label">Court cases</span><h3>Litigation releases</h3><p>Civil suits the SEC filed in federal court, and how they ended.</p><i>{{N_LR}} releases · sec.gov →</i></a>
+  <a class="src-card" href="https://www.sec.gov/enforcement-litigation/administrative-proceedings"><span class="label">SEC orders</span><h3>Administrative proceedings</h3><p>Orders from the SEC's in-house proceedings.</p><i>{{N_AP}} proceedings · sec.gov →</i></a>
+</div>
+<div class="chips"><span class="muted small">Not included yet:</span><i>State regulators</i><i>FINRA</i><i>Bankruptcy courts</i><i>Criminal cases</i></div>
+<details class="more"><summary>More detail</summary><div class="prose">
+<p>When a company or fund raises money privately under an exemption from registration, it files a short notice
+called Form D. It lists the issuer, the amount offered and sold, the exemption claimed, and its executive
+officers, directors and promoters ("related persons"). The SEC publishes these notices as quarterly data files.</p>
+<p>A person with no SEC action on this site may still have a record with a state regulator, FINRA, or a court.</p>
+</div></details>
+</div></section>
 
-<h2>Grouping filings into one person</h2>
-<p>Form D has no ID number for people, only names and addresses as the filer typed them. Two
-filings are treated as naming the same person only when the first and last names agree, the
-middle initials do not conflict, and at least one other detail agrees: the same issuer, the same
-street address and ZIP code, or the same city with the same middle initial. This rule would
-rather split one real person into two entries than merge two different people into one.</p>
+<section class="block"><div class="wrap">
+<h2>One person, many filings</h2>
+<div class="rule-eq" data-reveal>
+  <div class="term"><b>Same first and last name</b></div>
+  <div class="op">+</div>
+  <div class="term"><b>Middle initials don't conflict</b></div>
+  <div class="op">+</div>
+  <div class="term any"><span>at least one of</span><b>Same issuer</b><b>Same street and ZIP</b><b>Same city and middle initial</b></div>
+  <div class="op">=</div>
+  <div class="term out"><b>Same person</b></div>
+</div>
+<p class="note">When in doubt, we keep two entries apart. Splitting one person in two is safer than merging two people into one.</p>
+<details class="more"><summary>More detail</summary><div class="prose">
+<p>Form D has no ID number for people, only names and addresses as the filer typed them. That is why grouping
+needs a second detail beyond the name. A common name such as John Smith will appear as several separate entries.</p>
+</div></details>
+</div></section>
 
+<section class="block"><div class="wrap">
 <h2>Linking a person to an SEC action</h2>
-<p>A shared name is never enough. A possible link is kept for review only when there is more
-evidence, such as a company in the same SEC action that the person was named on in Form D, or a
-release that places the person in a state where their Form D address is. Each possible link is then
-reviewed against the text of the SEC record before it appears on any page. The reason for each
-link is shown next to it.</p>
+<div class="ladder" data-reveal>
+  <div class="rung no"><span class="st">Not published</span><h3>Name only</h3><p>Most name matches are different people.</p></div>
+  <div class="rung mid"><span class="st">Queued for review</span><h3>Name + more evidence</h3><p>The action also names a company they raised for, or places them in the same city.</p></div>
+  <div class="rung yes"><span class="st">Published</span><h3>Passed two reviews</h3><p>Two separate readings of the SEC record agree. The reason is shown on the page.</p></div>
+</div>
+<div class="panel" style="margin-top:6px" data-reveal><h3>So far</h3><div class="funnel">{{FUNNEL}}</div></div>
+</div></section>
 
+<section class="block"><div class="wrap">
 <h2>What a link means</h2>
-<p>A link says that public records appear to name the same person. It does not say that the person
-did anything wrong in any offering shown here. SEC actions include settled matters where the
-person neither admitted nor denied the allegations, and cases that the person won. Read the SEC
-record before drawing any conclusion.</p>
-<p>The "after an SEC action" label marks Form D filings dated after an action. Rule 506(d) bars some
-offerings for a period after certain court orders, SEC orders and other events, but whether it
-applies depends on the type of action, its date, and the person's role. Seriescheck does not decide that.</p>
+<div class="means">
+  <div class="mean yes"><span>It means</span><p>Public records appear to name the same person.</p></div>
+  <div class="mean no"><span>It does not mean</span><p>That the person did anything wrong in any raise shown. Many SEC actions are settled without admitting or denying anything, and some are won by the defendant.</p></div>
+  <div class="mean"><span>"After an SEC action"</span><p>Marks filings dated after an action. Whether Rule 506(d) applied depends on the type of action, its date and the person's role. We don't decide that.</p></div>
+</div>
+</div></section>
 
-<h2>Updates and corrections</h2>
-<p>The data is rebuilt weekly from the SEC's files. If a page is wrong, for example because two
-people with the same name were grouped together, please send a correction with a link to the page.
-A contact address for corrections will be listed here before launch.</p>
+<section class="block"><div class="wrap">
+<h2>Corrections</h2>
+<p class="note">If two people were grouped together by mistake, or a link looks wrong, send the page link and what's wrong. A contact address for corrections will be listed here before launch.</p>
 </div></section>
