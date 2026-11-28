@@ -145,13 +145,13 @@ section{position:relative}
   white-space:nowrap;font:400 12px/1 var(--mono);background:var(--fg);color:var(--bg);padding:6px 7px}
 .in .bars div{transform:scaleY(1)}
 .axis{display:flex;justify-content:space-between;font:400 12px/1 var(--mono);color:var(--w40);margin-top:10px}
-.funnel{display:flex;flex-direction:column;gap:5px;margin-top:28px}
-.funnel .row{position:relative;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;overflow:hidden}
+.funnel{display:flex;flex-direction:column;gap:18px;margin-top:28px}
+.funnel .row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:baseline}
+.funnel .row span{font-size:15px;color:var(--fg)}.funnel .row b{font:500 18px/1 var(--mono);color:var(--fg)}
+.funnel .row .bar{grid-column:1/-1;height:14px;background:var(--w10);position:relative;overflow:hidden}
 .funnel .row .fill{position:absolute;inset:0 auto 0 0;background:var(--blue);transform-origin:left;transform:scaleX(0);transition:transform 1.2s var(--ease)}
-.funnel .row:nth-child(2) .fill{background:#3f84f5}.funnel .row:nth-child(3) .fill{background:var(--gray)}.funnel .row:nth-child(4) .fill{background:var(--invert-bg)}
-.funnel .row:nth-child(4){color:var(--invert-fg)}
+.funnel .row:nth-child(2) .fill{background:#5b95f6}.funnel .row:nth-child(3) .fill{background:var(--gray)}.funnel .row:nth-child(4) .fill{background:var(--fg)}
 .in .funnel .row .fill{transform:scaleX(1)}
-.funnel .row span{position:relative;font-size:15px}.funnel .row b{position:relative;font:500 18px/1 var(--mono)}
 @media (max-width:900px){.chart-grid{grid-template-columns:1fr}}
 
 /* ---------- audience cards ---------- */
