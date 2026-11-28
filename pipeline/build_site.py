@@ -133,9 +133,10 @@ def label_html(a: dict) -> str:
     chips_html = "".join(f"<i>{escape(c)}</i>" for c in chips if c)
     flag = ""
     if lab.get("rule_506d_type"):
-        flag = (f'<div class="r506"><span class="flag">Rule 506(d)-type event</span> {escape(lab.get("rule_506d_note", ""))}'
-                f'<div class="muted small">An event of a kind listed in the bad actor rule. Whether it disqualified any '
-                f'offering depends on its date, its terms and the person\'s role; we don\'t decide that.</div></div>')
+        flag = (f'<div class="r506"><span class="flag">Rule 506(d)-type event in this action</span> {escape(lab.get("rule_506d_note", ""))}'
+                f'<div class="muted small">An event of a kind listed in the bad actor rule, for at least one party named above, '
+                f'not necessarily this person. Whether it disqualified any offering depends on whom it covers, its date, its '
+                f'terms and the person\'s role; we don\'t decide that.</div></div>')
     summary = f'<p class="sum">{escape(lab["summary"])}</p>' if lab.get("summary") else ""
     return f'<div class="chips lab">{chips_html}</div>{summary}{flag}'
 
@@ -477,7 +478,9 @@ def actions_block(acts: list[dict]) -> str:
             f'<div class="action"><div class="when">{escape(a["date"])} · {kind_label(a["kind"])} {escape(a["release_no"])}</div>'
             f'<h3>{escape(a["respondents"])}</h3>{label_html(a)}'
             f'<a class="src" href="{escape(a["url"])}" rel="noopener">Read the SEC record →</a>'
-            f'<div class="why"><b>Why this is linked:</b> {escape(d.get("reason", ""))}</div></div>')
+            f'<div class="why"><b>Why this is linked:</b> {escape(d.get("reason", ""))}'
+            + (f' <a href="{escape(d["source"])}" rel="noopener">Source document →</a>'
+               if str(d.get("source", "")).startswith("https://") else "") + '</div></div>')
     return "".join(items)
 
 
