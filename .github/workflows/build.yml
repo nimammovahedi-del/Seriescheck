@@ -55,6 +55,10 @@ jobs:
 
       - name: Fetch Form D
         run: python -m pipeline.fetch_formd --since "$SINCE"
+      - name: Fetch crowdfunding and Reg A data sets
+        run: |
+          python -m pipeline.fetch_formd --kind cf
+          python -m pipeline.fetch_formd --kind rega
       - name: Load Form D
         run: python -m pipeline.load_formd
       - name: Fetch SEC actions

@@ -1,4 +1,5 @@
-"""Load Form D quarterly zips into SQLite.
+"""Load Form D quarterly zips (and the crowdfunding and Regulation A zips)
+into SQLite.
 
 Each zip holds tab-separated files (FORMDSUBMISSION, ISSUERS, OFFERING,
 RELATEDPERSONS, RECIPIENTS, SIGNATURES). Columns are loaded as-is, lowercased,
@@ -25,9 +26,28 @@ TABLES = {
     "SIGNATURES": "signatures",
 }
 
+# Crowdfunding (Form C) and Regulation A: only the files the site uses, matched
+# on the exact file name.
+EXACT = {
+    "FORM_C_SUBMISSION": "cf_submission",
+    "FORM_C_ISSUER_INFORMATION": "cf_issuer",
+    "FORM_C_SIGNATURE": "cf_signature",
+    "FORM_C_DISCLOSURE": "cf_disclosure",
+    "REG_A_SUBMISSION": "ra_submission",
+    "REG_A_EMPLOYEES_INFO": "ra_issuer",
+    "REG_A_ISSUER_INFO": "ra_address",
+    "REG_A_SUMMARY_INFO": "ra_summary",
+}
+DIRS = {"formd": "*_d.zip", "cf": "*_cf.zip", "rega": "*_rega.zip"}
+
 
 def table_for(member: str) -> str | None:
     base = member.rsplit("/", 1)[-1].upper()
+    stem = base.rsplit(".", 1)[0]
+    if stem in EXACT:
+        return EXACT[stem]
+    if stem.startswith(("FORM_C", "REG_A")):
+        return None
     for stem, table in TABLES.items():
         if base.startswith(stem):
             return table
@@ -73,18 +93,21 @@ def load_zip(con, path) -> dict[str, int]:
 
 
 def index(con) -> None:
-    for table in TABLES.values():
+    for table in [*TABLES.values(), *EXACT.values()]:
         exists = con.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
         if exists:
-            con.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_acc ON {table}(accessionnumber)")
+            cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+            col = "accessionnumber" if "accessionnumber" in cols else "accession_number"
+            if col in cols:
+                con.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_acc ON {table}({col})")
 
 
 def main() -> None:
     con = db()
-    zips = sorted((RAW / "formd").glob("*_d.zip"))
-    if not zips:
+    if not sorted((RAW / "formd").glob("*_d.zip")):
         sys.exit("No zips in data/raw/formd. Run pipeline.fetch_formd first.")
+    zips = [p for kind, pattern in DIRS.items() for p in sorted((RAW / kind).glob(pattern))]
     for path in zips:
         counts = load_zip(con, path)
         con.commit()
