@@ -42,7 +42,7 @@
     out.innerHTML = rows.slice(0, 40).map((r) => {
       const [name, places, nf, ni, y0, y1, slug, issuers, nActions] = r;
       const title = slug ? `<a href="/p/${esc(slug)}/">${esc(name)} →</a>` : esc(name);
-      const flag = nActions ? `<span class="flag">${nActions} reviewed SEC action${nActions > 1 ? "s" : ""}</span>` : "<span></span>";
+      const flag = nActions ? `<span class="flag">${nActions} reviewed enforcement action${nActions > 1 ? "s" : ""}</span>` : "<span></span>";
       const list = issuers.map(([iss, cik, yr]) =>
         `<li>${esc(yr)} · <a href="${edgar(cik)}" rel="noopener">${esc(iss)}</a></li>`).join("");
       return `<div class="result"><div><h3>${title}</h3>
@@ -80,7 +80,7 @@
       const [name, cik, place, nf, y0, y1, hasPage, nPeople, nFlagged, forms = "D"] = r;
       const formNames = [...forms].map((f) => ({D: "Form D", C: "Form C", A: "Reg A"}[f])).join(", ");
       const title = hasPage ? `<a href="/i/${cik}/">${esc(name)} →</a>` : `<a href="${edgar(cik)}" rel="noopener">${esc(name)} ↗</a>`;
-      const flag = nFlagged ? `<span class="flag">${plural(nFlagged, "person")} with a reviewed SEC action</span>`.replace("persons", "people") : "<span></span>";
+      const flag = nFlagged ? `<span class="flag">${plural(nFlagged, "person")} with a reviewed enforcement action</span>`.replace("persons", "people") : "<span></span>";
       const span = y0 === y1 ? esc(y0) : `${esc(y0)}–${esc(y1)}`;
       return `<div class="result"><div><h3>${title}</h3>
         <div class="meta">${esc(place)}${place ? " — " : ""}${plural(nf, "offering filing")} (${esc(formNames)}), ${span}</div>

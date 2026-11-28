@@ -251,6 +251,22 @@ class DocumentTest(unittest.TestCase):
         self.assertIn("Zephyr Widgets", got[0])
 
 
+class TexasTest(unittest.TestCase):
+    def test_parse_tx_listing(self):
+        from pipeline.fetch_states import parse_tx
+        html = ('<div class="views-row"><div><div class="news-date left">Aug 11<br/>2026</div>'
+                '<h4><a href="/sites/default/files/2026-08/ENF-26-CDO-9999.pdf" rel="bookmark" target="_blank">'
+                '<span>Order No. ENF-26-CDO-9999</span></a></h4>'
+                '<div class="field field--name-field-description"><p>In the Matter of <strong>Examplecorp, LLC and '
+                'Quentin R. Testperson aka Q Testperson</strong>: Emergency Cease and Desist Order</p></div></div>')
+        rows = parse_tx(html)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["action_id"], "tx:ENF-26-CDO-9999")
+        self.assertEqual(rows[0]["date"], "2026-08-11")
+        self.assertEqual(rows[0]["respondents"], "Examplecorp, LLC and Quentin R. Testperson")
+        self.assertTrue(rows[0]["url"].endswith("ENF-26-CDO-9999.pdf"))
+
+
 class PartySplitTest(unittest.TestCase):
     def test_split(self):
         from pipeline.fetch_actions import split_parties

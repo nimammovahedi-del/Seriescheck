@@ -10,7 +10,7 @@
 <ol class="flow" data-reveal>
   <li><img src="/img/gather.svg" alt=""><b data-scramble>{{N_FILINGS}}</b><span>Form D filings loaded</span></li>
   <li><img src="/img/group.svg" alt=""><b data-scramble>{{N_PEOPLE}}</b><span>people, grouped across filings</span></li>
-  <li><img src="/img/match.svg" alt=""><b data-scramble>{{N_ACTIONS}}</b><span>SEC actions compared</span></li>
+  <li><img src="/img/match.svg" alt=""><b data-scramble>{{N_ACTIONS}}</b><span>SEC and Texas actions compared</span></li>
   <li><img src="/img/review.svg" alt=""><b data-scramble>{{N_CANDIDATES}}</b><span>possible links, each reviewed twice</span></li>
   <li class="hl"><img src="/img/publish.svg" alt=""><b data-scramble>{{N_LINKS}}</b><span>links published, with sources</span></li>
 </ol>
@@ -25,13 +25,14 @@
   <a class="src-card" href="https://www.sec.gov/data-research/sec-markets-data/regulation-data-sets"><span class="label">Mini-IPOs</span><h3>Regulation A data sets</h3><p>Reg A offering statements. Issuers appear in company search.</p><i>sec.gov →</i></a>
   <a class="src-card" href="https://www.sec.gov/enforcement-litigation/litigation-releases"><span class="label">Court cases</span><h3>Litigation releases</h3><p>Civil suits the SEC filed in federal court, and how they ended.</p><i>{{N_LR}} releases · sec.gov →</i></a>
   <a class="src-card" href="https://www.sec.gov/enforcement-litigation/administrative-proceedings"><span class="label">SEC orders</span><h3>Administrative proceedings</h3><p>Orders from the SEC's in-house proceedings.</p><i>{{N_AP}} proceedings · sec.gov →</i></a>
+  <a class="src-card" href="https://www.ssb.texas.gov/news-publications/enforcement-actions-administrative"><span class="label">State orders</span><h3>Texas State Securities Board</h3><p>Cease-and-desist, emergency and other administrative orders.</p><i>{{N_TX}} orders · ssb.texas.gov →</i></a>
 </div>
-<div class="chips"><span class="muted small">Not included yet:</span><i>State regulators</i><i>FINRA</i><i>Bankruptcy courts</i><i>Criminal cases</i></div>
+<div class="chips"><span class="muted small">Not included yet:</span><i>Other state regulators</i><i>FINRA</i><i>Bankruptcy courts</i><i>Criminal cases</i></div>
 <details class="more"><summary>More detail</summary><div class="prose">
 <p>When a company or fund raises money privately under an exemption from registration, it files a short notice
 called Form D. It lists the issuer, the amount offered and sold, the exemption claimed, and its executive
 officers, directors and promoters ("related persons"). The SEC publishes these notices as quarterly data files.</p>
-<p>A person with no SEC action on this site may still have a record with a state regulator, FINRA, or a court.</p>
+<p>A person with no action on this site may still have a record with another state regulator, FINRA, or a court.</p>
 </div></details>
 </div></section>
 
@@ -54,7 +55,7 @@ needs a second detail beyond the name. A common name such as John Smith will app
 </div></section>
 
 <section class="block"><div class="wrap">
-<h2>Linking a person to an SEC action</h2>
+<h2>Linking a person to an enforcement action</h2>
 <div class="ladder" data-reveal>
   <div class="rung no"><span class="st">Not published</span><h3>Name only</h3><p>Most name matches are different people.</p></div>
   <div class="rung mid"><span class="st">Queued for review</span><h3>Name + more evidence</h3><p>The action also names a company they raised for, or places them in the same city.</p></div>
@@ -68,7 +69,7 @@ needs a second detail beyond the name. A common name such as John Smith will app
 <div class="means">
   <div class="mean yes"><span>It means</span><p>Public records appear to name the same person.</p></div>
   <div class="mean no"><span>It does not mean</span><p>That the person did anything wrong in any raise shown. Many SEC actions are settled without admitting or denying anything, and some are won by the defendant.</p></div>
-  <div class="mean"><span>"After an SEC action"</span><p>Marks filings dated after an action. Whether Rule 506(d) applied depends on the type of action, its date and the person's role. We don't decide that.</p></div>
+  <div class="mean"><span>"After an enforcement action"</span><p>Marks filings dated after an action. Whether Rule 506(d) applied depends on the type of action, its date and the person's role. We don't decide that.</p></div>
 </div>
 </div></section>
 

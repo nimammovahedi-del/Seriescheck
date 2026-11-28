@@ -64,6 +64,11 @@ jobs:
       - name: Fetch SEC actions
         run: |
           if [ -f data/state.db ]; then python -m pipeline.fetch_actions; else python -m pipeline.fetch_actions --full; fi
+      - name: Fetch Texas State Securities Board orders
+        continue-on-error: true
+        run: |
+          if python -c "import sqlite3,sys;sys.exit(0 if sqlite3.connect('data/state.db').execute(\"select 1 from actions where kind='tx' limit 1\").fetchone() else 1)"; then
+            python -m pipeline.fetch_states; else python -m pipeline.fetch_states --full; fi
       - name: Group people
         run: python -m pipeline.resolve
       - name: Match people to SEC actions

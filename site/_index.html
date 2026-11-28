@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seriescheck: check the raise before you wire</title>
-<meta name="description" content="Search anyone named in an SEC Form D fundraising notice. See their past raises and any SEC action that was reviewed and linked to them.">
+<meta name="description" content="Search anyone named in an SEC Form D fundraising notice. See their past raises and any SEC or Texas enforcement action that was reviewed and linked to them.">
 <meta name="theme-color" content="#000000">
 {{SOCIAL}}
 <script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}})()</script>
@@ -17,7 +17,7 @@
   <canvas data-field aria-hidden="true"></canvas>
   <div class="wrap">
     <h1 class="h-xl" data-lines><span class="line"><span>Check the raise</span></span><span class="line"><span>before you wire.</span></span></h1>
-    <p class="lede">Search anyone named in an SEC Form D fundraising notice. See their past raises, and any SEC action that was reviewed and linked to them.</p>
+    <p class="lede">Search anyone named in an SEC Form D fundraising notice. See their past raises, and any SEC or Texas enforcement action that was reviewed and linked to them.</p>
     <div class="qmode" role="tablist" aria-label="Search for">
       <button type="button" role="tab" aria-selected="true" data-mode="person">People</button>
       <button type="button" role="tab" aria-selected="false" data-mode="co">Companies and funds</button>
@@ -53,7 +53,7 @@
 <section class="tiles" aria-label="Seriescheck in numbers">
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_FILINGS}}</span><span class="cap">Form D filings since {{START}}</span></div>
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_PEOPLE}}</span><span class="cap">People named on them</span></div>
-  <div class="tile" data-reveal><span class="num" data-scramble>{{N_ACTIONS}}</span><span class="cap">SEC actions checked</span></div>
+  <div class="tile" data-reveal><span class="num" data-scramble>{{N_ACTIONS}}</span><span class="cap">Enforcement actions checked</span></div>
   <div class="tile" data-reveal><span class="num" data-scramble>{{N_LINKS}}</span><span class="cap">Links that passed two reviews</span></div>
 </section>
 
@@ -64,7 +64,7 @@
     <div class="steps">
       <article class="step rv"><div class="art"><img src="/img/gather.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">01</span><h3>Every Form D, every quarter.</h3><p>We load the SEC's quarterly Form D data: the issuer, the amount, the exemption claimed, and every person named.</p></div></article>
       <article class="step rv d1"><div class="art"><img src="/img/group.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">02</span><h3>One person, many filings.</h3><p>Filings are grouped only when the name matches and an issuer, a street address, or a city and middle initial match too.</p></div></article>
-      <article class="step rv d2"><div class="art"><img src="/img/match.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">03</span><h3>Checked against SEC actions.</h3><p>Names are compared with {{N_ACTIONS}} SEC litigation releases and administrative proceedings. A name alone never counts.</p></div></article>
+      <article class="step rv d2"><div class="art"><img src="/img/match.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">03</span><h3>Checked against enforcement actions.</h3><p>Names are compared with {{N_ACTIONS}} SEC litigation releases and administrative proceedings. A name alone never counts.</p></div></article>
       <article class="step rv d3"><div class="art"><img src="/img/review.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">04</span><h3>Two separate reviews.</h3><p>Each possible link is read against the SEC record twice. Of {{N_CANDIDATES}} possible links so far, {{N_LINKS}} passed both.</p></div></article>
       <article class="step rv d3"><div class="art"><img src="/img/publish.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">05</span><h3>Sourced, dated, correctable.</h3><p>Every page links to the original filings and SEC records, and says why each link was made.</p></div></article>
     </div>
@@ -102,7 +102,7 @@
         <div class="top"><h2 class="h-m">Investors</h2><img src="/img/person.svg" alt="" width="150"></div>
         <div class="item">Search a founder or fund manager before you sign.</div>
         <div class="item">See every raise they've been named on, with amounts and exemptions.</div>
-        <div class="item">See reviewed SEC actions, with the reason for each link.</div>
+        <div class="item">See reviewed enforcement actions, with the reason for each link.</div>
         <div class="btn-bar"><a class="btn btn-blue" href="#top">Search a name</a><a class="btn btn-blue arrow" href="#top" aria-label="Search a name">→</a></div>
       </div>
       <div class="card2 rv d1">
@@ -110,7 +110,7 @@
         <div class="item">Start from a person, an issuer, or a recent filing.</div>
         <div class="item">Every claim links to the SEC's own record.</div>
         <div class="item">Rebuilt every week from the SEC's files.</div>
-        <div class="btn-bar"><a class="btn btn-blue" href="/feed/">See raises after an SEC action</a><a class="btn btn-blue arrow" href="/feed/" aria-label="See raises after an SEC action">→</a></div>
+        <div class="btn-bar"><a class="btn btn-blue" href="/feed/">See raises after an enforcement action</a><a class="btn btn-blue arrow" href="/feed/" aria-label="See raises after an enforcement action">→</a></div>
       </div>
     </div>
   </div>
@@ -118,11 +118,11 @@
 
 <section class="cream pad" id="after">
   <div class="wrap">
-    <span class="label rv">Raised after an SEC action</span>
+    <span class="label rv">Raised after an enforcement action</span>
     <h2 class="h-l rv d1" style="margin:18px 0 12px">Raised again.</h2>
-    <p class="lede rv d2">Form D filings dated after a reviewed SEC action that names the same person. A filing after an action is not by itself improper; the method page explains why.</p>
+    <p class="lede rv d2">Form D filings dated after a reviewed enforcement action that names the same person. A filing after an action is not by itself improper; the method page explains why.</p>
     <div class="scroll-x rv" style="margin-top:36px">
-      <table class="table"><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>SEC action</th><th>Years later</th></tr></thead>
+      <table class="table"><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>Action</th><th>Years later</th></tr></thead>
       <tbody>{{FEED_ROWS}}</tbody></table>
     </div>
     <p style="margin-top:28px"><a class="btn btn-black" href="/feed/">See the full list <span>→</span></a></p>
