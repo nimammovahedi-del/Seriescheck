@@ -16,6 +16,7 @@ person's history to someone else.
 from __future__ import annotations
 
 import hashlib
+import re
 import json
 from collections import defaultdict
 from datetime import datetime
@@ -37,13 +38,29 @@ CREATE TABLE persons (
 """
 
 
+_ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})")
+_US = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})")
+
+
 def iso(d: str) -> str:
-    for fmt in ("%d-%b-%Y", "%Y-%m-%d", "%m/%d/%Y"):
+    """Normalise the date formats used across Form D data sets to YYYY-MM-DD.
+
+    Recent files use 30-SEP-2026; older ones use forms such as 2016-03-07,
+    2016-03-07 00:00:00 or 3/7/2016 12:00:00 AM.
+    """
+    d = (d or "").strip()
+    m = _ISO.match(d)
+    if m:
+        return f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}"
+    m = _US.match(d)
+    if m:
+        return f"{int(m[3]):04d}-{int(m[1]):02d}-{int(m[2]):02d}"
+    for fmt in ("%d-%b-%Y", "%d-%b-%y", "%d %b %Y", "%b %d %Y"):
         try:
-            return datetime.strptime(d.strip(), fmt).strftime("%Y-%m-%d")
+            return datetime.strptime(d.split(" 00:")[0].title(), fmt).strftime("%Y-%m-%d")
         except ValueError:
             pass
-    return d.strip()
+    return d
 
 
 def street_key(street: str, zipcode: str) -> str:
@@ -90,6 +107,7 @@ WHERE s.testorlive = 'LIVE' OR s.testorlive IS NULL
 def main() -> None:
     con = db()
     blocks: dict[str, list[dict]] = defaultdict(list)
+    bad_dates: dict[str, int] = {}
     n = 0
     for row in con.execute(ROWS_SQL):
         r = dict(row)
@@ -100,9 +118,14 @@ def main() -> None:
             continue
         r["mi"] = middle_initial(r["firstname"], r["middlename"])
         r["filing_date"] = iso(r["filing_date"] or "")
+        if not _ISO.match(r["filing_date"]):
+            bad_dates[r["filing_date"][:24]] = bad_dates.get(r["filing_date"][:24], 0) + 1
         blocks[key].append(r)
         n += 1
     print(f"{n} person rows in {len(blocks)} name blocks")
+    if bad_dates:
+        top = sorted(bad_dates.items(), key=lambda kv: -kv[1])[:8]
+        print(f"WARNING: {sum(bad_dates.values())} filing dates not understood, e.g. {top}")
 
     con.executescript(SCHEMA)
     people = 0
