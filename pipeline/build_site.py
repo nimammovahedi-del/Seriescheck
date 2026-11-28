@@ -558,7 +558,8 @@ def gap_hist(people: list[dict]) -> str:
         for (label, _, _), c in zip(buckets, counts)) + "</div>"
 
 
-def feed_page(people: list[dict]) -> str:
+def feed_page(everyone: list[dict]) -> str:
+    people = [e for e in everyone if e["raises"]]
     n_raises = sum(len(e["raises"]) for e in people)
     n_issuers = len({r["cik"] for e in people for r in e["raises"] if r["cik"]})
     gaps = sorted(e["gap"] for e in people if e["gap"] is not None)
@@ -573,7 +574,7 @@ def feed_page(people: list[dict]) -> str:
 <p class="lede">People named in a reviewed SEC action who were later named on new Form D filings. A raise after an
 action is not by itself improper; whether Rule 506(d) applied depends on the action, its date and the person's role.</p>
 <div class="facts">
-  <div class="fact hl"><b>{len(people)}</b><span>People with a reviewed action</span></div>
+  <div class="fact hl"><b>{len(people)}</b><span>Raised again, of {len(everyone)} with a reviewed action</span></div>
   <div class="fact"><b>{n_raises:,}</b><span>Filings after the action</span></div>
   <div class="fact"><b>{n_issuers:,}</b><span>Issuers they raised for after</span></div>
   <div class="fact"><b>{median}</b><span>Median years to the next raise</span></div>
