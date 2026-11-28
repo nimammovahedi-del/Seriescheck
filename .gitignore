@@ -5,3 +5,6 @@ __pycache__/
 *.pyc
 .wrangler/
 node_modules/
+probe2/
+review/queue.jsonl
+review/actions_text.jsonl

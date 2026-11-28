@@ -183,6 +183,22 @@ class PipelineTest(unittest.TestCase):
             dec.unlink()
 
 
+class DocumentTest(unittest.TestCase):
+    def test_doc_links_prefer_case_documents(self):
+        from pipeline.match import doc_links
+        got = doc_links({"url": "https://example.invalid/lr-1", "documents":
+                         "Exhibit|https://example.invalid/x.pdf\nSEC Complaint|https://example.invalid/comp1.pdf"})
+        self.assertEqual(got[0], ("SEC Complaint", "https://example.invalid/comp1.pdf"))
+        self.assertEqual(doc_links({"url": "https://example.invalid/33-1.pdf", "documents": ""})[0][0], "order")
+
+    def test_focused_excerpts_prefer_issuer_mentions(self):
+        from pipeline.match import focused_excerpts
+        text = ("Testperson was born in 1970. " + "x " * 400 + "Testperson controlled Zephyr Widgets in Austin. "
+                + "y " * 400 + "Testperson later moved.")
+        got = focused_excerpts(text, "Testperson", ["Zephyr Widgets", "Austin"], width=120, limit=1)
+        self.assertIn("Zephyr Widgets", got[0])
+
+
 class PartySplitTest(unittest.TestCase):
     def test_split(self):
         from pipeline.fetch_actions import split_parties

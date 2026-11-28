@@ -17,7 +17,7 @@ Status:
 Only pairs confirmed in review/decisions.jsonl are published. See REVIEW.md.
 
 Usage:
-    python -m pipeline.match [--fetch-texts]
+    python -m pipeline.match [--fetch-texts N] [--fetch-docs N]
 """
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ import re
 import shutil
 import subprocess
 from collections import defaultdict
+
+from urllib.parse import urljoin
 
 from .common import ENTITY_WORDS, REVIEW, clean, db, fetch, name_tokens
 
@@ -49,6 +51,7 @@ STATES = {
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS st.release_texts (action_id TEXT PRIMARY KEY, text TEXT);
+CREATE TABLE IF NOT EXISTS st.doc_texts (action_id TEXT, url TEXT, label TEXT, text TEXT, PRIMARY KEY (action_id, url));
 DROP TABLE IF EXISTS candidates;
 CREATE TABLE candidates (
   person_id TEXT, action_id TEXT, party TEXT, status TEXT, evidence TEXT,
@@ -151,12 +154,115 @@ def excerpt(text: str, surname: str, width: int = 450, limit: int = 3) -> list[s
     return out
 
 
+# ------------------------------------------------------------ full documents
+
+DOC_BUDGET = {"left": 0}
+_DOC_HINT = re.compile(r"complaint|order|judgment|judgement|opinion|decision|information|indictment", re.I)
+
+
+def pdf_text(raw: bytes, pages: int = 60) -> str:
+    res = subprocess.run(["pdftotext", "-l", str(pages), "-layout", "-", "-"], input=raw,
+                         capture_output=True, timeout=120)
+    return re.sub(r"\s+", " ", res.stdout.decode("utf-8", "replace"))
+
+
+def doc_links(action: dict) -> list[tuple[str, str]]:
+    """PDFs that hold the case itself: the complaint, order or judgment.
+    From the listing's document links, or from the release page."""
+    found: list[tuple[str, str]] = []
+    for line in (action.get("documents") or "").splitlines():
+        label, _, url = line.rpartition("|")
+        if url.lower().endswith(".pdf"):
+            found.append((label or "document", url))
+    url = action.get("url") or ""
+    if url.lower().endswith(".pdf"):
+        found.insert(0, ("order", url))
+    elif url and not found:
+        try:
+            page = fetch(url).decode("utf-8", "replace")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  could not fetch {url}: {exc}")
+            return []
+        for href, label in re.findall(r"""href=["']([^"']+\.pdf)["'][^>]*>(.*?)</a>""", page, re.S):
+            if "/files/litigation/" in href:
+                found.append((re.sub(r"<[^>]+>|\s+", " ", label).strip() or "document", urljoin(url, href)))
+    seen, out = set(), []
+    for label, u in sorted(found, key=lambda x: not _DOC_HINT.search(x[0] + x[1])):
+        if u not in seen:
+            seen.add(u)
+            out.append((label, u))
+    return out[:2]
+
+
+def fetch_docs(con, action_ids: list[str]) -> int:
+    """Fetch and store the full text of the case documents for these actions."""
+    have = {r[0] for r in con.execute("SELECT DISTINCT action_id FROM doc_texts")}
+    n = 0
+    for aid in action_ids:
+        if aid in have:
+            continue
+        if DOC_BUDGET["left"] <= 0 or not shutil.which("pdftotext"):
+            break
+        action = dict(con.execute("SELECT * FROM actions WHERE action_id=?", (aid,)).fetchone())
+        links = doc_links(action)
+        DOC_BUDGET["left"] -= 1
+        if not links:
+            con.execute("INSERT OR REPLACE INTO doc_texts VALUES (?,?,?,?)", (aid, "", "none found", ""))
+        for label, url in links:
+            try:
+                text = pdf_text(fetch(url))
+            except Exception as exc:  # noqa: BLE001
+                print(f"  could not fetch {url}: {exc}")
+                text = ""
+            con.execute("INSERT OR REPLACE INTO doc_texts VALUES (?,?,?,?)", (aid, url, label, text[:120_000]))
+        n += 1
+        if n % 50 == 0:
+            con.commit()
+            print(f"  documents: {n} actions fetched")
+    con.commit()
+    return n
+
+
+def focused_excerpts(text: str, surname: str, hints: list[str], width: int = 600, limit: int = 4) -> list[str]:
+    """Passages around the surname that also mention one of the hints (issuer
+    names, cities), then the first other mentions, up to `limit`."""
+    spans = []
+    for m in re.finditer(rf"\b{re.escape(surname)}\b", text, re.I):
+        a, b = max(0, m.start() - width // 2), min(len(text), m.end() + width // 2)
+        window = text[a:b]
+        score = sum(1 for h in hints if h and re.search(rf"\b{re.escape(h)}\b", window, re.I))
+        spans.append((score, a, b))
+    picked: list[tuple[int, int]] = []
+    for score, a, b in sorted(spans, key=lambda x: (-x[0], x[1])):
+        if any(a < pb and b > pa for pa, pb in picked):
+            continue
+        picked.append((a, b))
+        if len(picked) == limit:
+            break
+    return [text[a:b] for a, b in sorted(picked)]
+
+
+def person_hints(con, person_id: str) -> list[str]:
+    hints = set()
+    for issuer, city in con.execute("SELECT DISTINCT issuer, city FROM person_records WHERE person_id=?", (person_id,)):
+        core = core_name(issuer or "")
+        if core:
+            hints.add(core.split()[0] if len(core.split()[0]) > 3 else core)
+            hints.add(core)
+        if city:
+            hints.add(city.strip())
+    return sorted(h for h in hints if len(h) > 3)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch-texts", type=int, default=0, metavar="N",
                     help="fetch up to N release pages not yet stored (needs sec.gov access)")
+    ap.add_argument("--fetch-docs", type=int, default=0, metavar="N",
+                    help="fetch the complaint/order PDFs for up to N actions in the review queue")
     args = ap.parse_args(argv)
     FETCH_BUDGET["left"] = args.fetch_texts
+    DOC_BUDGET["left"] = args.fetch_docs
     con = db()
     con.executescript(SCHEMA)
 
@@ -223,13 +329,28 @@ def main(argv: list[str] | None = None) -> None:
                 counts[status] += 1
         con.commit()
     print(dict(counts))
+    if args.fetch_docs:
+        decided = load_decisions(con)
+        need = []
+        for pid, aid in con.execute(
+                "SELECT person_id, action_id FROM candidates WHERE status IN ('strong','review') "
+                "ORDER BY status, action_id DESC"):
+            d = decided.get((pid, aid))
+            if (not d or d.get("decision") == "unsure") and aid not in need:
+                need.append(aid)
+        need += sorted({aid for (_, aid), d in decided.items()
+                        if d.get("decision") == "confirmed" and aid not in need})
+        print(f"documents: {len(need)} actions in the queue; fetched {fetch_docs(con, need)} this run")
     write_queue(con)
+    write_label_input(con)
 
 
 def write_queue(con) -> None:
-    """Write candidates that still need a decision to review/queue.jsonl."""
+    """Write candidates that still need a decision to review/queue.jsonl.
+    Pairs left `unsure` are queued again once the full case documents are stored."""
     REVIEW.mkdir(exist_ok=True)
     decided = load_decisions(con)
+    with_docs = {r[0] for r in con.execute("SELECT DISTINCT action_id FROM doc_texts WHERE text != ''")}
     out = REVIEW / "queue.jsonl"
     n = 0
     with out.open("w") as fh:
@@ -237,7 +358,9 @@ def write_queue(con) -> None:
             SELECT c.*, p.name, p.slug, p.places, a.date, a.url, a.respondents, a.kind
             FROM candidates c JOIN persons p USING (person_id) JOIN actions a USING (action_id)
             WHERE c.status IN ('strong', 'review') ORDER BY c.status, a.date DESC"""):
-            if (c["person_id"], c["action_id"]) in decided:
+            d = decided.get((c["person_id"], c["action_id"]))
+            recheck = bool(d and d.get("decision") == "unsure" and c["action_id"] in with_docs)
+            if d and not recheck:
                 continue
             issuers = [r[0] for r in con.execute(
                 "SELECT DISTINCT issuer FROM person_records WHERE person_id=? LIMIT 20",
@@ -245,9 +368,15 @@ def write_queue(con) -> None:
             row = con.execute("SELECT text FROM release_texts WHERE action_id=?",
                               (c["action_id"],)).fetchone()
             surname = c["party"].split()[-1]
+            hints = person_hints(con, c["person_id"])
+            docs = [{"label": lbl, "url": u, "excerpts": focused_excerpts(t, surname, hints)}
+                    for u, lbl, t in con.execute(
+                        "SELECT url, label, text FROM doc_texts WHERE action_id=? AND text != ''", (c["action_id"],))]
             fh.write(json.dumps({
                 "person_id": c["person_id"], "action_id": c["action_id"],
                 "release_excerpt": excerpt(row[0], surname) if row else [],
+                "documents": [x for x in docs if x["excerpts"]],
+                "recheck": recheck,
                 "status": c["status"], "evidence": json.loads(c["evidence"]),
                 "person_name": c["name"], "person_places": json.loads(c["places"]),
                 "person_issuers": issuers, "action_date": c["date"],
@@ -256,6 +385,25 @@ def write_queue(con) -> None:
             }) + "\n")
             n += 1
     print(f"{n} candidates waiting for review in {out}")
+
+
+def write_label_input(con) -> None:
+    """Text of every action with a confirmed link, for labelling its type and outcome."""
+    confirmed = {aid for (_, aid), d in load_decisions(con).items() if d.get("decision") == "confirmed"}
+    out = REVIEW / "actions_text.jsonl"
+    with out.open("w") as fh:
+        for aid in sorted(confirmed):
+            a = con.execute("SELECT * FROM actions WHERE action_id=?", (aid,)).fetchone()
+            if not a:
+                continue
+            rel = con.execute("SELECT text FROM release_texts WHERE action_id=?", (aid,)).fetchone()
+            docs = [{"label": lbl, "url": u, "start": t[:6000], "end": t[-4000:] if len(t) > 10000 else ""}
+                    for u, lbl, t in con.execute(
+                        "SELECT url, label, text FROM doc_texts WHERE action_id=? AND text != ''", (aid,))]
+            fh.write(json.dumps({"action_id": aid, "kind": a["kind"], "release_no": a["release_no"],
+                                 "date": a["date"], "respondents": a["respondents"], "url": a["url"],
+                                 "release_text": (rel[0] if rel else "")[:9000], "documents": docs}) + "\n")
+    print(f"{len(confirmed)} confirmed actions written to {out}")
 
 
 def load_decisions(con=None) -> dict[tuple[str, str], dict]:
