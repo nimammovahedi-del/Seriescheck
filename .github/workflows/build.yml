@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       since:
-        description: "First Form D quarter to load, e.g. 2025q4"
-        default: "2025q4"
+        description: "First Form D quarter to load, e.g. 2008q1"
+        default: "2008q1"
       fetch_texts:
         description: "Max SEC release pages to fetch this run"
         default: "1500"
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SINCE: ${{ github.event.inputs.since || '2025q4' }}
+  SINCE: ${{ github.event.inputs.since || '2008q1' }}
   FETCH_TEXTS: ${{ github.event.inputs.fetch_texts || '1500' }}
   CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 

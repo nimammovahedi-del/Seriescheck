@@ -26,12 +26,16 @@ REL = ["ACCESSIONNUMBER", "RELATEDPERSON_SEQ_KEY", "FIRSTNAME", "MIDDLENAME", "L
        "STREET1", "STREET2", "CITY", "STATEORCOUNTRY", "STATEORCOUNTRYDESCRIPTION", "ZIPCODE",
        "RELATIONSHIP_1", "RELATIONSHIP_2", "RELATIONSHIP_3", "RELATIONSHIPCLARIFICATION"]
 OFF = ["ACCESSIONNUMBER", "INDUSTRYGROUPTYPE", "FEDERALEXEMPTIONS_ITEMS_LIST",
-       "TOTALOFFERINGAMOUNT", "TOTALAMOUNTSOLD"]
+       "TOTALOFFERINGAMOUNT", "TOTALAMOUNTSOLD", "SALESCOMM_DOLLARAMOUNT", "FINDERSFEE_DOLLARAMOUNT"]
+REC = ["ACCESSIONNUMBER", "RECIPIENT_SEQ_KEY", "RECIPIENTNAME", "RECIPIENTCRDNUMBER", "ASSOCIATEDBDNAME",
+       "ASSOCIATEDBDCRDNUMBER", "STREET1", "STREET2", "CITY", "STATEORCOUNTRY", "STATEORCOUNTRYDESCRIPTION",
+       "ZIPCODE", "STATES_OR_VALUE_LIST", "DESCRIPTIONS_LIST", "FOREIGNSOLICITATION"]
 
 # accession, date, cik, issuer, [(first, middle, last, street, city, state, zip)]
 FILINGS = [
     ("0000000001-20-000001", "15-JAN-2020", "0000000101", "Zephyr Widgets Inc",
-     [("Quentin", "R", "Testperson", "1 Main St", "Austin", "TX", "78701")]),
+     [("Quentin", "R", "Testperson", "1 Main St", "Austin", "TX", "78701"),
+      ("Petra", "", "Coexample", "9 Oak Ave", "Austin", "TX", "78702")]),
     ("0000000001-21-000002", "15-MAR-2021", "0000000102", "Zephyr Widgets II LLC",
      [("Quentin", "", "Testperson", "1 Main St", "Austin", "TX", "78701")]),
     ("0000000001-24-000003", "01-JUN-2024", "0000000103", "Nimbus Gadgets Inc",
@@ -52,7 +56,7 @@ def make_zip(path: Path) -> None:
     for acc, date, cik, issuer, people in FILINGS:
         sub.append([acc, "021-1", date, "", "X0708", "D", "LIVE", "", ""])
         iss.append([acc, "YES", "101", cik, issuer, "1 Main St", "", "Austin", "TX", "TEXAS", "78701"])
-        off.append([acc, "Technology", "06b", "1000000", "250000"])
+        off.append([acc, "Technology", "06b", "1000000", "250000", "10000", "5000"])
         for i, (f, m, l, st, city, state, z) in enumerate(people):
             rel.append([acc, str(101 + i), f, m, l, st, "", city, state, "", z,
                         "Executive Officer", "Director", "", ""])
@@ -61,6 +65,11 @@ def make_zip(path: Path) -> None:
         zf.writestr("2024Q2_d/ISSUERS.tsv", tsv(ISS, iss))
         zf.writestr("2024Q2_d/RELATEDPERSONS.tsv", tsv(REL, rel))
         zf.writestr("2024Q2_d/OFFERING.tsv", tsv(OFF, off))
+        zf.writestr("2024Q2_d/RECIPIENTS.tsv", tsv(REC, [
+            [FILINGS[0][0], "101", "Examplefirm Securities LLC", "123456", "Examplefirm Securities LLC", "123456",
+             "1 Wall St", "", "New York", "NY", "NEW YORK", "10005", "All States", "All States", "false"],
+            [FILINGS[1][0], "101", "Ivy Finderly", "None", "None", "None",
+             "2 Side St", "", "Austin", "TX", "TEXAS", "78701", "TX", "TEXAS", "false"]]))
 
 
 class PipelineTest(unittest.TestCase):
@@ -107,7 +116,7 @@ class PipelineTest(unittest.TestCase):
 
     def test_people_grouped_conservatively(self):
         rows = self.db().execute(
-            "SELECT name, mi, n_filings, n_issuers FROM persons ORDER BY n_filings DESC").fetchall()
+            "SELECT name, mi, n_filings, n_issuers FROM persons WHERE name LIKE 'Quentin%' ORDER BY n_filings DESC").fetchall()
         self.assertEqual(len(rows), 2, [dict(r) for r in rows])   # the LLC row is not a person
         self.assertEqual(rows[0]["mi"], "R")
         # Filings 1 and 2 share a street; filing 3 joins through city + middle initial.
@@ -133,6 +142,12 @@ class PipelineTest(unittest.TestCase):
         pages = list((dist / "p").glob("*/index.html"))
         self.assertEqual(len(pages), 1)   # only the 3-issuer person gets a page
         self.assertNotIn("LR-99999", pages[0].read_text())
+        html = pages[0].read_text()
+        self.assertIn("Named alongside", html)
+        self.assertIn("Petra Coexample", html)
+        self.assertIn("brokercheck.finra.org/firm/summary/123456", html)
+        self.assertIn("Ivy Finderly", html)
+        self.assertIn("no CRD listed", html)
 
 
 class PartySplitTest(unittest.TestCase):
