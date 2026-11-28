@@ -468,7 +468,7 @@ def gap_hist(people: list[dict]) -> str:
 
 def feed_page(people: list[dict]) -> str:
     n_raises = sum(len(e["raises"]) for e in people)
-    sold = sum(e["sold"] for e in people)
+    n_issuers = len({r["cik"] for e in people for r in e["raises"] if r["cik"]})
     gaps = sorted(e["gap"] for e in people if e["gap"] is not None)
     median = f"{gaps[len(gaps) // 2]:.1f}" if gaps else "–"
     years = sorted({r["filed"][:4] for e in people for r in e["raises"]}, reverse=True)
@@ -483,7 +483,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 <div class="facts">
   <div class="fact hl"><b>{len(people)}</b><span>People with a reviewed action</span></div>
   <div class="fact"><b>{n_raises:,}</b><span>Filings after the action</span></div>
-  <div class="fact"><b>{money(str(sold)) if sold else '$0'}</b><span>Reported sold after the action</span></div>
+  <div class="fact"><b>{n_issuers:,}</b><span>Issuers they raised for after</span></div>
   <div class="fact"><b>{median}</b><span>Median years to the next raise</span></div>
 </div>
 </div></section>
