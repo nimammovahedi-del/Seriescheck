@@ -9,6 +9,9 @@ on:
       fetch_texts:
         description: "Max SEC release pages to fetch this run"
         default: "1500"
+      fetch_docs:
+        description: "Max SEC actions to fetch complaint/order PDFs for this run"
+        default: "1500"
   schedule:
     - cron: "17 9 * * 1"   # Mondays, 09:17 UTC
 
@@ -22,6 +25,7 @@ concurrency:
 env:
   SINCE: ${{ github.event.inputs.since || '2008q1' }}
   FETCH_TEXTS: ${{ github.event.inputs.fetch_texts || '1500' }}
+  FETCH_DOCS: ${{ github.event.inputs.fetch_docs || '400' }}
   CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
 jobs:
@@ -59,7 +63,7 @@ jobs:
       - name: Group people
         run: python -m pipeline.resolve
       - name: Match people to SEC actions
-        run: python -m pipeline.match --fetch-texts "$FETCH_TEXTS"
+        run: python -m pipeline.match --fetch-texts "$FETCH_TEXTS" --fetch-docs "$FETCH_DOCS"
       - name: Build site
         run: python -m pipeline.build_site
 
@@ -73,7 +77,7 @@ jobs:
 
       - name: Publish the review queue to the review-queue branch
         run: |
-          mkdir -p /tmp/q && cp review/queue.jsonl /tmp/q/ && cp dist/stats.json /tmp/q/
+          mkdir -p /tmp/q && cp review/queue.jsonl review/actions_text.jsonl dist/stats.json /tmp/q/
           git config user.name "seriescheck-bot"
           git config user.email "actions@users.noreply.github.com"
           git checkout --orphan review-queue
