@@ -1,0 +1,94 @@
+name: Build data and site
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "First Form D quarter to load, e.g. 2025q4"
+        default: "2025q4"
+      fetch_texts:
+        description: "Max SEC release pages to fetch this run"
+        default: "1500"
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays, 09:17 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+env:
+  SINCE: ${{ github.event.inputs.since || '2025q4' }}
+  FETCH_TEXTS: ${{ github.event.inputs.fetch_texts || '1500' }}
+  CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Raw SEC zips and the small state database (SEC actions, release texts)
+      # are kept between runs. Everything else is rebuilt from them.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/raw
+            data/state.db
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: Tests
+        run: python -m unittest discover tests
+
+      - name: Fetch Form D
+        run: python -m pipeline.fetch_formd --since "$SINCE"
+      - name: Load Form D
+        run: python -m pipeline.load_formd
+      - name: Fetch SEC actions
+        run: |
+          if [ -f data/state.db ]; then python -m pipeline.fetch_actions; else python -m pipeline.fetch_actions --full; fi
+      - name: Group people
+        run: python -m pipeline.resolve
+      - name: Match people to SEC actions
+        run: python -m pipeline.match --fetch-texts "$FETCH_TEXTS"
+      - name: Build site
+        run: python -m pipeline.build_site
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            data/raw
+            data/state.db
+          key: data-${{ github.run_id }}
+
+      - name: Publish the review queue to the review-queue branch
+        run: |
+          mkdir -p /tmp/q && cp review/queue.jsonl /tmp/q/ && cp dist/stats.json /tmp/q/
+          git config user.name "seriescheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan review-queue
+          git rm -rq --cached .
+          mkdir -p queue && cp /tmp/q/* queue/
+          git add -f queue
+          git commit -qm "Review queue from run ${{ github.run_id }}"
+          git push -f origin review-queue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          retention-days: 7
+
+      - name: Deploy to Cloudflare
+        if: ${{ env.CF_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 deploy

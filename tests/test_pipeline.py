@@ -1,0 +1,150 @@
+"""End-to-end test on a small made-up data set.
+
+The names below are invented test fixtures, not real people. Run with:
+    python -m unittest discover tests
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SUB = ["ACCESSIONNUMBER", "FILE_NUM", "FILING_DATE", "SIC_CODE", "SCHEMAVERSION",
+       "SUBMISSIONTYPE", "TESTORLIVE", "OVER100PERSONSFLAG", "OVER100ISSUERFLAG"]
+ISS = ["ACCESSIONNUMBER", "IS_PRIMARYISSUER_FLAG", "ISSUER_SEQ_KEY", "CIK", "ENTITYNAME",
+       "STREET1", "STREET2", "CITY", "STATEORCOUNTRY", "STATEORCOUNTRYDESCRIPTION", "ZIPCODE"]
+REL = ["ACCESSIONNUMBER", "RELATEDPERSON_SEQ_KEY", "FIRSTNAME", "MIDDLENAME", "LASTNAME",
+       "STREET1", "STREET2", "CITY", "STATEORCOUNTRY", "STATEORCOUNTRYDESCRIPTION", "ZIPCODE",
+       "RELATIONSHIP_1", "RELATIONSHIP_2", "RELATIONSHIP_3", "RELATIONSHIPCLARIFICATION"]
+OFF = ["ACCESSIONNUMBER", "INDUSTRYGROUPTYPE", "FEDERALEXEMPTIONS_ITEMS_LIST",
+       "TOTALOFFERINGAMOUNT", "TOTALAMOUNTSOLD"]
+
+# accession, date, cik, issuer, [(first, middle, last, street, city, state, zip)]
+FILINGS = [
+    ("0000000001-20-000001", "15-JAN-2020", "0000000101", "Zephyr Widgets Inc",
+     [("Quentin", "R", "Testperson", "1 Main St", "Austin", "TX", "78701")]),
+    ("0000000001-21-000002", "15-MAR-2021", "0000000102", "Zephyr Widgets II LLC",
+     [("Quentin", "", "Testperson", "1 Main St", "Austin", "TX", "78701")]),
+    ("0000000001-24-000003", "01-JUN-2024", "0000000103", "Nimbus Gadgets Inc",
+     [("Quentin", "R.", "Testperson", "9 Other Rd", "Austin", "TX", "78702")]),
+    # Same name, different middle initial, other state: a different person.
+    ("0000000001-22-000004", "10-FEB-2022", "0000000104", "Orchard Fund LP",
+     [("Quentin", "M", "Testperson", "5 Elm St", "Boise", "ID", "83702"),
+      ("Acme Capital", "", "Management LLC", "5 Elm St", "Boise", "ID", "83702")]),
+]
+
+
+def tsv(header, rows):
+    return "\t".join(header) + "\n" + "\n".join("\t".join(r) for r in rows) + "\n"
+
+
+def make_zip(path: Path) -> None:
+    sub, iss, rel, off = [], [], [], []
+    for acc, date, cik, issuer, people in FILINGS:
+        sub.append([acc, "021-1", date, "", "X0708", "D", "LIVE", "", ""])
+        iss.append([acc, "YES", "101", cik, issuer, "1 Main St", "", "Austin", "TX", "TEXAS", "78701"])
+        off.append([acc, "Technology", "06b", "1000000", "250000"])
+        for i, (f, m, l, st, city, state, z) in enumerate(people):
+            rel.append([acc, str(101 + i), f, m, l, st, "", city, state, "", z,
+                        "Executive Officer", "Director", "", ""])
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("2024Q2_d/FORMDSUBMISSION.tsv", tsv(SUB, sub))
+        zf.writestr("2024Q2_d/ISSUERS.tsv", tsv(ISS, iss))
+        zf.writestr("2024Q2_d/RELATEDPERSONS.tsv", tsv(REL, rel))
+        zf.writestr("2024Q2_d/OFFERING.tsv", tsv(OFF, off))
+
+
+class PipelineTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp())
+        cls.env = {**os.environ, "SERIESCHECK_DATA": str(cls.tmp / "data"),
+                   "SERIESCHECK_DIST": str(cls.tmp / "dist"),
+                   "SERIESCHECK_REVIEW": str(cls.tmp / "review")}
+        raw = cls.tmp / "data" / "raw" / "formd"
+        raw.mkdir(parents=True)
+        make_zip(raw / "2024q2_d.zip")
+        cls.run_mod("pipeline.load_formd")
+        # Seed one SEC action naming the person and one of their issuers.
+        from pipeline.fetch_actions import SCHEMA, save  # noqa: E402
+        con = sqlite3.connect(cls.tmp / "data" / "state.db")
+        con.executescript(SCHEMA)
+        save(con, [{
+            "action_id": "litigation:LR-99999", "kind": "litigation", "release_no": "LR-99999",
+            "date": "2022-05-01", "respondents": "Quentin R. Testperson and Zephyr Widgets, Inc.",
+            "url": "https://example.invalid/lr-99999", "file_number": "", "documents": "",
+        }])
+        con.commit()
+        con.close()
+        cls.run_mod("pipeline.resolve")
+        cls.run_mod("pipeline.match")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @classmethod
+    def run_mod(cls, mod, *args):
+        res = subprocess.run([sys.executable, "-m", mod, *args], cwd=ROOT, env=cls.env,
+                             capture_output=True, text=True)
+        if res.returncode:
+            raise AssertionError(f"{mod} failed:\n{res.stdout}\n{res.stderr}")
+        return res.stdout
+
+    def db(self):
+        con = sqlite3.connect(self.tmp / "data" / "seriescheck.db")
+        con.row_factory = sqlite3.Row
+        return con
+
+    def test_people_grouped_conservatively(self):
+        rows = self.db().execute(
+            "SELECT name, mi, n_filings, n_issuers FROM persons ORDER BY n_filings DESC").fetchall()
+        self.assertEqual(len(rows), 2, [dict(r) for r in rows])   # the LLC row is not a person
+        self.assertEqual(rows[0]["mi"], "R")
+        # Filings 1 and 2 share a street; filing 3 joins through city + middle initial.
+        self.assertEqual(rows[0]["n_filings"], 3)
+        self.assertEqual(rows[1]["mi"], "M")
+
+    def test_action_match_needs_corroboration(self):
+        cands = self.db().execute("SELECT * FROM candidates").fetchall()
+        by_mi = {self.db().execute("SELECT mi FROM persons WHERE person_id=?",
+                                   (c["person_id"],)).fetchone()[0]: c for c in cands}
+        self.assertEqual(by_mi["R"]["status"], "strong")
+        self.assertNotIn("M", by_mi)   # conflicting middle initial is excluded
+        queue = (self.tmp / "review" / "queue.jsonl").read_text()
+        self.assertIn("LR-99999", queue)
+
+    def test_site_builds_and_publishes_only_reviewed_links(self):
+        out = self.run_mod("pipeline.build_site")
+        stats = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(stats["reviewed_matches"], 0)
+        dist = self.tmp / "dist"
+        self.assertTrue((dist / "index.html").exists())
+        self.assertTrue((dist / "search" / "index.json").exists())
+        pages = list((dist / "p").glob("*/index.html"))
+        self.assertEqual(len(pages), 1)   # only the 3-issuer person gets a page
+        self.assertNotIn("LR-99999", pages[0].read_text())
+
+
+class PartySplitTest(unittest.TestCase):
+    def test_split(self):
+        from pipeline.fetch_actions import split_parties
+        got = split_parties("Jane Q. Sample; Douglas and Joshua Sample; Acme Holdings, LLC, Relief Defendant")
+        names = [(n, e, c) for n, e, c in got]
+        self.assertIn(("Jane Q. Sample", False, "clean"), names)
+        self.assertIn(("Douglas Sample", False, "shared"), names)
+        self.assertIn(("Acme Holdings LLC", True, "clean"), names)
+        self.assertFalse(any("Relief" in n for n, _, _ in names))
+
+
+if __name__ == "__main__":
+    unittest.main()

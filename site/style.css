@@ -1,0 +1,27 @@
+/* Placeholder design. Nima will supply templates; keep class names stable. */
+:root{--ink:#1b1f24;--muted:#5d6670;--line:#d9dee3;--bg:#fbfbf9;--accent:#0b5cad;--warn:#8a5300;--warnbg:#fff4e0}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:#fff}
+.brand{font-weight:700;font-size:20px;text-decoration:none;color:var(--ink)}
+.top nav a{margin-left:18px;text-decoration:none}
+main{max-width:1040px;margin:0 auto;padding:28px 24px 48px}
+h1{font-size:30px;margin:0 0 8px}
+h2{font-size:20px;margin:32px 0 10px}
+.lede{font-size:18px;color:var(--muted);margin-top:0}
+.muted{color:var(--muted);font-size:14px}
+.notice{background:var(--warnbg);border-left:4px solid var(--warn);padding:10px 14px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+.actions li{margin-bottom:12px}
+.why{font-size:14px;color:var(--muted)}
+.search{display:flex;gap:8px;margin:18px 0 6px}
+.search input{flex:1;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:6px}
+.result{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:10px 0}
+.result h3{margin:0 0 4px;font-size:17px}
+.result ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+footer{border-top:1px solid var(--line);padding:18px 24px;color:var(--muted);font-size:13px;max-width:1040px;margin:0 auto}
+@media (max-width:640px){th:nth-child(3),td:nth-child(3),th:nth-child(6),td:nth-child(6){display:none}}
