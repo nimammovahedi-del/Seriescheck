@@ -12,7 +12,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
   async function getIndex() {
-    if (!index) index = await (await fetch("search/index.json")).json();
+    if (!index) index = await (await fetch("/search/index.json")).json();
     return index;
   }
   function shardFor(surname) {
@@ -21,32 +21,32 @@
     return best || (index.includes("_") ? "_" : null);
   }
   async function getShard(name) {
-    if (!cache[name]) cache[name] = await (await fetch(`search/${name}.json`)).json();
+    if (!cache[name]) cache[name] = await (await fetch(`/search/${name}.json`)).json();
     return cache[name];
   }
 
   function render(rows, query) {
     if (!rows.length) {
-      out.innerHTML = `<p class="muted">No one named ${esc(query)} appears in the Form D data loaded so far.
-        That does not mean the person has never raised money: Form D is filed by companies, and names are spelled as the filer typed them.</p>`;
+      out.innerHTML = `<div class="empty">No one named ${esc(query)} appears in the Form D data loaded so far.
+        That does not mean the person has never raised money: Form D is filed by companies, and names are spelled as the filer typed them.</div>`;
       return;
     }
-    out.innerHTML = rows.slice(0, 50).map((r) => {
+    out.innerHTML = rows.slice(0, 40).map((r) => {
       const [name, places, nf, ni, y0, y1, slug, issuers, nActions] = r;
-      const title = slug ? `<a href="p/${esc(slug)}/">${esc(name)}</a>` : esc(name);
-      const flag = nActions ? ` <span class="tag">${nActions} reviewed SEC action${nActions > 1 ? "s" : ""}</span>` : "";
+      const title = slug ? `<a href="/p/${esc(slug)}/">${esc(name)} →</a>` : esc(name);
+      const flag = nActions ? `<span class="flag">${nActions} reviewed SEC action${nActions > 1 ? "s" : ""}</span>` : "<span></span>";
       const list = issuers.map(([iss, cik, yr]) =>
-        `<li>${esc(yr)}: <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}&type=D">${esc(iss)}</a></li>`).join("");
-      return `<div class="result"><h3>${title}${flag}</h3>
-        <div class="muted">${esc(places.join("; "))} · ${nf} filing${nf > 1 ? "s" : ""}, ${ni} issuer${ni !== 1 ? "s" : ""}, ${esc(y0)} to ${esc(y1)}</div>
-        <ul>${list}</ul></div>`;
-    }).join("") + (rows.length > 50 ? `<p class="muted">${rows.length - 50} more. Add a middle initial or a city to narrow it.</p>` : "");
+        `<li>${esc(yr)} · <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}&type=D" rel="noopener">${esc(iss)}</a></li>`).join("");
+      return `<div class="result"><div><h3>${title}</h3>
+        <div class="meta">${esc(places.join(" · "))} — ${nf} filing${nf > 1 ? "s" : ""}, ${ni} issuer${ni !== 1 ? "s" : ""}, ${esc(y0)}–${esc(y1)}</div></div>
+        ${flag}<ul>${list}</ul></div>`;
+    }).join("") + (rows.length > 40 ? `<p class="hint">${rows.length - 40} more. Add a middle initial or a city to narrow it.</p>` : "");
   }
 
   async function search(raw) {
     const q = norm(raw);
     const toks = q.split(" ").filter(Boolean);
-    if (toks.length < 2) { out.innerHTML = '<p class="muted">Type a first and last name.</p>'; return; }
+    if (toks.length < 2) { out.innerHTML = raw.trim() ? '<p class="hint">Type a first and last name.</p>' : ''; return; }
     await getIndex();
     // Any token could be the surname ("Smith John" or "John Smith"); try the last first.
     const shards = [...new Set([toks[toks.length - 1], toks[0]].map(shardFor).filter(Boolean))];

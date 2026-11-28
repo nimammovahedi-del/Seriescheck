@@ -13,13 +13,16 @@ search, which shows their filing history from the shard itself.
 from __future__ import annotations
 
 import json
+import math
 import shutil
-from collections import defaultdict
-from datetime import date, datetime
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta
 from html import escape
 
-from .common import DIST, ROOT, SITE_NAME, clean, db
-from .match import load_decisions
+from .common import DIST, ROOT, SITE_NAME, db
+from .fetch_actions import split_parties
+from .match import core_name, issuer_overlap, load_decisions
+from .resolve import iso
 
 MAX_FILES = 19_000          # headroom under Cloudflare's 20,000-file limit
 MAX_PERSON_PAGES = 14_000
@@ -27,6 +30,8 @@ MIN_ISSUERS_FOR_PAGE = 3
 SHARD_MAX_ENTRIES = 3_000
 SITE = ROOT / "site"
 
+
+# ------------------------------------------------------------------ helpers
 
 def edgar_filing_url(cik: str, accession: str) -> str:
     return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"
@@ -73,22 +78,54 @@ def exemptions(v: str | None) -> str:
     return ", ".join(out)
 
 
-def page(title: str, body: str, *, depth: int, description: str = "") -> str:
-    up = "../" * depth
+def kind_label(kind: str) -> str:
+    return "Litigation release" if kind == "litigation" else "Administrative proceeding"
+
+
+# ------------------------------------------------------------------ shell
+
+MARK = ('<svg viewBox="0 0 26 20" aria-hidden="true"><rect width="18" height="5" fill="#1e6ef3"/>'
+        '<rect x="4" y="7.5" width="18" height="5" fill="#1e6ef3"/><rect x="8" y="15" width="18" height="5" fill="#fff"/></svg>')
+
+NAV = f"""<nav class="nav" aria-label="Main">
+  <a class="brand" href="/">{MARK}<span>{SITE_NAME}</span></a>
+  <a class="link hide-s" href="/#why">Why verify</a>
+  <a class="link hide-s" href="/feed/">After an action</a>
+  <a class="link" href="/method/">Method</a>
+  <a class="btn btn-blue" href="/#top">Search</a>
+</nav>"""
+
+FOOTER = f"""<footer>
+  <div class="wrap foot">
+    <div><p>{SITE_NAME} links people named in SEC Form D fundraising notices to public SEC enforcement
+    records. A link is shown only after two reviews of the evidence, and it describes records, not conduct.
+    Most companies that raise money and fail do so for ordinary reasons. {SITE_NAME} is independent and
+    not affiliated with the SEC.</p></div>
+    <div><h4>Product</h4><a href="/#top">Search</a><a href="/feed/">After an action</a><a href="/method/">Method</a></div>
+    <div><h4>Sources</h4><a href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets">Form D data sets</a>
+      <a href="https://www.sec.gov/enforcement-litigation/litigation-releases">Litigation releases</a>
+      <a href="https://www.sec.gov/enforcement-litigation/administrative-proceedings">Administrative proceedings</a></div>
+    <div><h4>About</h4><a href="/method/#corrections">Corrections</a><a href="/method/">How matching works</a></div>
+  </div>
+  <div class="wordmark" aria-hidden="true">{SITE_NAME}</div>
+</footer>"""
+
+
+def page(title: str, body: str, *, description: str = "") -> str:
+    desc = description or "Fundraising history from SEC Form D filings, linked to public SEC enforcement records."
     return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title>
-<meta name="description" content="{escape(description or 'Fundraising history from SEC Form D filings, linked to public SEC enforcement records.')}">
-<link rel="stylesheet" href="{up}style.css">
+<meta name="description" content="{escape(desc)}">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
 </head><body>
-<header class="top"><a class="brand" href="{up}">{SITE_NAME}</a>
-<nav><a href="{up}feed/">After an action</a><a href="{up}method/">Method</a></nav></header>
+{NAV}
 <main>{body}</main>
-<footer><p>{SITE_NAME} shows public records from the SEC. A match between a Form D filing
-and an SEC action is shown only after a review of the evidence, and it describes records, not
-conduct. Most companies that raise money and fail do so for ordinary reasons.
-<a href="{up}method/">How matching works</a>.</p></footer>
+{FOOTER}
+<script src="/app.js" defer></script>
 </body></html>"""
 
 
@@ -108,7 +145,7 @@ def load(con):
             confirmed[pid].append({**actions[aid], "decision": d})
     for lst in confirmed.values():
         lst.sort(key=lambda a: a["date"])
-    return offering, confirmed
+    return offering, confirmed, len(actions)
 
 
 def person_rows(con):
@@ -119,96 +156,196 @@ def person_rows(con):
     return persons, records
 
 
+# ------------------------------------------------------------------ graphics
+
+def timeline_svg(recs: list[dict], acts: list[dict]) -> str:
+    """Filings as white ticks on a year axis, SEC actions as blue squares."""
+    dates = [r["filing_date"] for r in recs if r["filing_date"]] + [a["date"] for a in acts]
+    if not dates:
+        return ""
+    y0 = int(min(dates)[:4]); y1 = max(int(max(dates)[:4]), y0) + 1
+    W, H, L, R = 1000, 150, 20, 20
+
+    def x(d: str) -> float:
+        t = datetime.fromisoformat(d[:10])
+        f = (t.year - y0) + (t.timetuple().tm_yday / 366)
+        return L + (W - L - R) * f / (y1 - y0)
+
+    parts = [f'<line x1="{L}" y1="96" x2="{W - R}" y2="96" stroke="#262b30"/>']
+    step = max(1, math.ceil((y1 - y0) / 12))
+    for y in range(y0, y1 + 1, step):
+        xx = L + (W - L - R) * (y - y0) / (y1 - y0)
+        parts.append(f'<line x1="{xx:.1f}" y1="92" x2="{xx:.1f}" y2="100" stroke="#6a7681"/>'
+                     f'<text x="{xx:.1f}" y="124" fill="#6a7681" font-family="Geist Mono,monospace" font-size="12" text-anchor="middle">{y}</text>')
+    stack: Counter = Counter()
+    for r in recs:
+        xx = x(r["filing_date"]); b = round(xx / 6)
+        stack[b] += 1
+        h = 22 + 5 * min(stack[b] - 1, 8)
+        parts.append(f'<rect x="{xx - 1:.1f}" y="{96 - h}" width="2" height="{h}" fill="#fff" opacity=".85">'
+                     f'<title>{escape(r["filing_date"])}: {escape(r["issuer"] or "")}</title></rect>')
+    for a in acts:
+        xx = x(a["date"])
+        parts.append(f'<line x1="{xx:.1f}" y1="30" x2="{xx:.1f}" y2="96" stroke="#1e6ef3" stroke-dasharray="3 3"/>'
+                     f'<rect x="{xx - 6:.1f}" y="18" width="12" height="12" fill="#1e6ef3"><title>{escape(a["date"])}: SEC {escape(a["release_no"])}</title></rect>')
+    legend = ('<g font-family="Geist Mono,monospace" font-size="12" fill="#9aa3ab">'
+              f'<rect x="{L}" y="140" width="2" height="10" fill="#fff"/><text x="{L + 10}" y="149">Form D filing</text>'
+              f'<rect x="{L + 130}" y="139" width="10" height="10" fill="#1e6ef3"/><text x="{L + 148}" y="149">Reviewed SEC action</text></g>')
+    return (f'<svg class="timeline" viewBox="0 0 {W} {H + 10}" role="img" aria-label="Timeline of filings and SEC actions">'
+            + "".join(parts) + legend + "</svg>")
+
+
+def graph_svg(name: str, recs: list[dict], linked_issuers: set[str], issuer_pages: set[str] = frozenset()) -> str:
+    """The person in the middle, the issuers they were named on around them."""
+    issuers: dict[str, dict] = {}
+    for r in recs:
+        if r["cik"]:
+            e = issuers.setdefault(r["cik"], {"name": r["issuer"] or "", "n": 0})
+            e["n"] += 1
+    items = sorted(issuers.items(), key=lambda kv: -kv[1]["n"])[:18]
+    if not items:
+        return ""
+    W, H, cx, cy = 1400, 560, 700, 280
+    parts = []
+    n = len(items)
+    for i, (cik, e) in enumerate(items):
+        a = -math.pi / 2 + 2 * math.pi * i / n
+        rx, ry = 380, 210
+        x, y = cx + rx * math.cos(a), cy + ry * math.sin(a)
+        hot = cik in linked_issuers
+        label = e["name"] if len(e["name"]) <= 30 else e["name"][:28] + "…"
+        anchor = "start" if math.cos(a) > 0.2 else "end" if math.cos(a) < -0.2 else "middle"
+        dx = 14 if anchor == "start" else -14 if anchor == "end" else 0
+        dy = 4 if anchor != "middle" else (-14 if math.sin(a) < 0 else 22)
+        parts.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{"#1e6ef3" if hot else "#2a2f34"}" stroke-width="{2 if hot else 1}"/>')
+        node = (f'<rect x="{x - 7:.1f}" y="{y - 7:.1f}" width="14" height="14" fill="{"#1e6ef3" if hot else "#fff"}"/>'
+                f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" fill="#c9ced3" font-size="13" font-family="Geist,sans-serif" text-anchor="{anchor}">{escape(label)}</text>')
+        href = f"/i/{int(cik)}/" if cik in issuer_pages else f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={int(cik)}"
+        parts.append(f'<a href="{href}">{node}</a>')
+    parts.append(f'<rect x="{cx - 22}" y="{cy - 22}" width="44" height="44" fill="#1e6ef3"/>'
+                 f'<text x="{cx}" y="{cy + 48}" fill="#fff" font-size="15" font-family="Geist,sans-serif" text-anchor="middle">{escape(name)}</text>')
+    more = f'<text x="{W - 10}" y="{H - 8}" fill="#6a7681" font-size="12" font-family="Geist Mono,monospace" text-anchor="end">showing {n} of {len(issuers)} issuers</text>' if len(issuers) > n else ""
+    return f'<div class="scroll-x"><svg class="graph" viewBox="0 0 {W} {H}" role="img" aria-label="Issuers this person was named on">{"".join(parts)}{more}</svg></div>'
+
+
 # ------------------------------------------------------------------ pages
 
-def filings_table(recs: list[dict], offering: dict, after: str | None, depth: int) -> str:
+def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pages: set[str]) -> str:
     rows = []
     for r in sorted(recs, key=lambda x: x["filing_date"], reverse=True):
         o = offering.get(r["accessionnumber"], {})
-        flag = ""
-        if after and r["filing_date"] > after:
-            flag = ' <span class="tag">after an SEC action</span>'
+        flag = '<span class="tag">after an SEC action</span>' if after and r["filing_date"] > after else ""
         issuer = escape(r["issuer"] or "Unknown issuer")
-        if r["cik"]:
-            issuer = f'<a href="{"../" * depth}i/{int(r["cik"])}/">{issuer}</a>'
+        if r["cik"] and r["cik"] in issuer_pages:
+            issuer = f'<a href="/i/{int(r["cik"])}/">{issuer}</a>'
         link = edgar_filing_url(r["cik"], r["accessionnumber"]) if r["cik"] else ""
-        source = f'<a href="{link}">Filing</a>' if link else ""
+        source = f'<a href="{link}" rel="noopener">EDGAR</a>' if link else ""
         rows.append(
-            f"<tr><td>{escape(r['filing_date'])}</td><td>{issuer}{flag}</td>"
+            f"<tr><td class='num'>{escape(r['filing_date'])}</td><td>{issuer}{flag}</td>"
             f"<td>{escape(r['roles'] or '')}</td>"
-            f"<td>{money(o.get('totalofferingamount'))}</td><td>{money(o.get('totalamountsold'))}</td>"
+            f"<td class='num'>{money(o.get('totalofferingamount'))}</td><td class='num'>{money(o.get('totalamountsold'))}</td>"
             f"<td>{escape(exemptions(o.get('federalexemptions_items_list')))}</td>"
             f"<td>{source}</td></tr>")
-    return ("<table><thead><tr><th>Filed</th><th>Issuer</th><th>Role</th><th>Offering</th>"
-            "<th>Sold</th><th>Exemption</th><th>Source</th></tr></thead><tbody>"
-            + "".join(rows) + "</tbody></table>")
+    return ("<div class='scroll-x'><table class='table'><thead><tr><th>Filed</th><th>Issuer</th><th>Role</th><th>Offering</th>"
+            "<th>Sold</th><th>Exemption</th><th>Source</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
 
 
 def actions_block(acts: list[dict]) -> str:
     if not acts:
-        return ('<p class="muted">No reviewed SEC action is linked to this person. That is not '
-                'a clean bill of health: state regulators and courts are not checked yet.</p>')
+        return ('<div class="notice"><p>No reviewed SEC action is linked to this person. That is not a clean bill '
+                'of health: state regulators, FINRA and the courts are not checked yet, and links are only published '
+                'after two reviews.</p></div>')
     items = []
     for a in acts:
         d = a["decision"]
-        kind = "Litigation release" if a["kind"] == "litigation" else "Administrative proceeding"
         items.append(
-            f'<li><strong>{escape(a["date"])}</strong> {kind} {escape(a["release_no"])}: '
-            f'{escape(a["respondents"])}. <a href="{escape(a["url"])}">Read the SEC record</a>'
-            f'<div class="why">Why we think this is the same person: {escape(d.get("reason", ""))}</div></li>')
-    return "<ul class='actions'>" + "".join(items) + "</ul>"
+            f'<div class="action"><div class="when">{escape(a["date"])} · {kind_label(a["kind"])} {escape(a["release_no"])}</div>'
+            f'<h3>{escape(a["respondents"])}</h3>'
+            f'<a class="src" href="{escape(a["url"])}" rel="noopener">Read the SEC record →</a>'
+            f'<div class="why"><b>Why this is linked:</b> {escape(d.get("reason", ""))}</div></div>')
+    return "".join(items)
 
 
-def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict) -> str:
+def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, issuer_pages: set[str]) -> str:
     first_action = acts[0]["date"] if acts else None
-    places = ", ".join(json.loads(p["places"])[:4])
+    places = json.loads(p["places"])
     n_after = sum(1 for r in recs if first_action and r["filing_date"] > first_action)
+    party_cores = {core_name(n) for a in acts for n, is_ent, _ in split_parties(a["respondents"] or "") if is_ent}
+    linked = {r["cik"] for r in recs if r["cik"] and r["issuer"]
+              and issuer_overlap(party_cores, {core_name(r["issuer"])})}
     summary = (f"Named on {p['n_filings']} Form D filing{'s' if p['n_filings'] != 1 else ''} "
                f"for {p['n_issuers']} issuer{'s' if p['n_issuers'] != 1 else ''}, "
                f"{p['first_date'][:4]} to {p['last_date'][:4]}.")
     after = ""
     if n_after:
-        after = (f'<p class="notice">{n_after} of these filings came after the first SEC action '
-                 f'listed below. This is a timeline from public records. Whether any rule applied '
-                 f'depends on the type of action and its date; see the <a href="../../method/">method</a>.</p>')
-    body = f"""<h1>{escape(p['name'])}</h1>
-<p class="lede">{escape(summary)}{' Addresses given: ' + escape(places) + '.' if places else ''}</p>
+        after = (f'<div class="notice"><p>{n_after} of these filings came after the first reviewed SEC action below. '
+                 f'This is a timeline from public records, not a finding. Whether any rule applied depends on the type '
+                 f'of action and its date; see the <a href="/method/">method</a>.</p></div>')
+    body = f"""<section class="page-head"><div class="wrap">
+<div class="crumbs"><a href="/">Seriescheck</a> / People</div>
+<span class="label">Person</span>
+<h1 class="h-l" style="margin-top:18px">{escape(p['name'])}</h1>
+<p class="lede">{escape(summary)}{' Addresses given: ' + escape('; '.join(places[:4])) + '.' if places else ''}</p>
+<div class="facts">
+  <div class="fact"><b>{p['n_filings']}</b><span>Form D filings</span></div>
+  <div class="fact"><b>{p['n_issuers']}</b><span>Issuers</span></div>
+  <div class="fact"><b>{p['first_date'][:4]}–{p['last_date'][:2 + 2][-2:]}</b><span>Years named</span></div>
+  <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed SEC actions</span></div>
+</div>
 {after}
-<h2>SEC actions</h2>{actions_block(acts)}
-<h2>Form D filings that name this person</h2>
-{filings_table(recs, offering, first_action, 2)}
-<p class="muted">Form D is filed by the company, not by the person, and is not checked by the
-SEC. Names and addresses are as the filer typed them. Records were grouped into this person
-because the names agree and they share an issuer, a street address, or a city and middle
-initial. <a href="../../method/">More on matching</a>.</p>"""
-    return page(f"{p['name']} | {SITE_NAME}", body, depth=2,
-                description=f"{p['name']}: {summary}")
+</div></section>
+<section class="block"><div class="wrap"><h2>Timeline</h2>{timeline_svg(recs, acts)}</div></section>
+<section class="block"><div class="wrap"><h2>SEC actions</h2>{actions_block(acts)}</div></section>
+<section class="block"><div class="wrap"><h2>Issuers</h2>{graph_svg(p['name'], recs, linked, issuer_pages)}</div></section>
+<section class="block"><div class="wrap"><h2>Form D filings that name this person</h2>
+{filings_table(recs, offering, first_action, issuer_pages)}
+<p class="muted small" style="margin-top:22px;max-width:52em">Form D is filed by the company, not by the person, and the SEC
+does not approve it. Names and addresses are as the filer typed them. Records were grouped into this person because the names
+agree and they share an issuer, a street address, or a city and middle initial. <a href="/method/">More on matching</a>.</p>
+</div></section>"""
+    return page(f"{p['name']} | {SITE_NAME}", body, description=f"{p['name']}: {summary}")
 
 
 def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
     rows = "".join(
-        f"<li><a href='../../p/{escape(p['slug'])}/'>{escape(p['name'])}</a>"
-        f"{' <span class=tag>reviewed SEC action</span>' if flagged else ''}</li>"
+        f"<tr><td><a href='/p/{escape(p['slug'])}/'>{escape(p['name'])}</a>"
+        f"{' <span class=tag>reviewed SEC action</span>' if flagged else ''}</td>"
+        f"<td class='num'>{p['n_issuers']}</td><td class='num'>{p['first_date'][:4]}–{p['last_date'][:4]}</td></tr>"
         for p, flagged in sorted(people, key=lambda x: (not x[1], x[0]["name"])))
-    body = f"""<h1>{escape(name)}</h1>
-<p class="lede">CIK {int(cik)}. <a href="{edgar_company_url(cik)}">All Form D filings on EDGAR</a>.</p>
-<h2>People named on its filings who have a page here</h2><ul>{rows}</ul>"""
-    return page(f"{name} | {SITE_NAME}", body, depth=2)
+    body = f"""<section class="page-head"><div class="wrap">
+<div class="crumbs"><a href="/">Seriescheck</a> / Issuers</div>
+<span class="label">Issuer</span>
+<h1 class="h-m" style="margin-top:18px;max-width:20em">{escape(name)}</h1>
+<p class="lede">CIK {int(cik)} · <a href="{edgar_company_url(cik)}" rel="noopener">All its Form D filings on EDGAR →</a></p>
+</div></section>
+<section class="block"><div class="wrap"><h2>People named on its filings</h2>
+<div class="scroll-x"><table class="table"><thead><tr><th>Person</th><th>Issuers</th><th>Years</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="muted small" style="margin-top:18px">Only people with their own page are listed. Search finds everyone else.</p>
+</div></section>"""
+    return page(f"{name} | {SITE_NAME}", body)
+
+
+def feed_rows(entries: list[dict], limit: int) -> str:
+    return "".join(
+        f"<tr><td class='num'>{escape(e['filed'])}</td><td><a href='/p/{escape(e['slug'])}/'>{escape(e['name'])}</a></td>"
+        f"<td>{escape(e['issuer'])}</td><td class='num'><a href='{escape(e['action_url'])}' rel='noopener'>{escape(e['action_no'])}</a> · {escape(e['action_date'])}</td>"
+        f"<td class='num'>{e['gap']}</td></tr>"
+        for e in entries[:limit]) or "<tr><td colspan=5>No reviewed matches yet.</td></tr>"
 
 
 def feed_page(entries: list[dict]) -> str:
-    items = "".join(
-        f"<tr><td>{escape(e['filed'])}</td><td><a href='../p/{escape(e['slug'])}/'>{escape(e['name'])}</a></td>"
-        f"<td>{escape(e['issuer'])}</td><td>{escape(e['action_date'])}</td><td>{e['gap']}</td>"
-        f"<td><a href='{escape(e['action_url'])}'>{escape(e['action_no'])}</a></td></tr>"
-        for e in entries[:500])
-    body = f"""<h1>Raised after an SEC action</h1>
-<p class="lede">Form D filings naming a person after a reviewed SEC action that names the same
-person. A filing after an action is not by itself improper. Rule 506(d) bars some offerings
-for a period after certain orders and judgments, and whether it applies depends on the action.</p>
-<table><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>SEC action</th><th>Years later</th><th>Record</th></tr></thead>
-<tbody>{items or '<tr><td colspan=6>No reviewed matches yet.</td></tr>'}</tbody></table>"""
-    return page(f"Raised after an SEC action | {SITE_NAME}", body, depth=1)
+    body = f"""<section class="page-head"><div class="wrap">
+<div class="crumbs"><a href="/">Seriescheck</a> / After an action</div>
+<span class="label">Raised after an SEC action</span>
+<h1 class="h-l" style="margin-top:18px">Raised again.</h1>
+<p class="lede">Form D filings naming a person, dated after a reviewed SEC action that names the same person. A filing after
+an action is not by itself improper. Rule 506(d) bars some offerings for a period after certain orders and judgments, and
+whether it applies depends on the action, its date and the person's role.</p>
+</div></section>
+<section class="block"><div class="wrap"><div class="scroll-x">
+<table class="table"><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>SEC action</th><th>Years later</th></tr></thead>
+<tbody>{feed_rows(entries, 1000)}</tbody></table></div></div></section>"""
+    return page(f"Raised after an SEC action | {SITE_NAME}", body)
 
 
 # ------------------------------------------------------------------ search
@@ -257,17 +394,72 @@ def write_shards(entries) -> int:
     return len(shards) + 1
 
 
+# ------------------------------------------------------------------ home
+
+def weekly_bars(con) -> tuple[str, str, str]:
+    weeks: Counter = Counter()
+    for (d,) in con.execute("SELECT filing_date FROM submission"):
+        s = iso(d or "")
+        if len(s) == 10:
+            t = date.fromisoformat(s)
+            weeks[t - timedelta(days=t.weekday())] += 1
+    if not weeks:
+        return "", "", ""
+    keys = sorted(weeks)
+    # Drop a partial last week so the chart doesn't end in a false dip.
+    if len(keys) > 2 and weeks[keys[-1]] < 0.5 * weeks[keys[-2]]:
+        keys = keys[:-1]
+    top = max(weeks[k] for k in keys)
+    bars = "".join(
+        f'<div style="height:{100 * weeks[k] / top:.1f}%;transition-delay:{i * 12}ms" data-t="Week of {k:%b %-d, %Y}: {weeks[k]:,}"></div>'
+        for i, k in enumerate(keys))
+    axis = f"<span>{keys[0]:%b %Y}</span><span>{keys[len(keys) // 2]:%b %Y}</span><span>{keys[-1]:%b %Y}</span>"
+    rng = f"{keys[0]:%b %Y} to {keys[-1]:%b %Y}"
+    return bars, axis, rng
+
+
+def funnel(con, decisions: dict) -> tuple[str, int]:
+    name_hits = con.execute("SELECT COUNT(*) FROM candidates").fetchone()[0]
+    flagged = con.execute("SELECT COUNT(*) FROM candidates WHERE status IN ('strong','review')").fetchone()[0]
+    first_ok = sum(1 for d in decisions.values() if "second pass" in d.get("reviewer", ""))
+    published = sum(1 for d in decisions.values() if d.get("decision") == "confirmed")
+    rows = [("Name matches", name_hits), ("Flagged with more evidence", flagged),
+            ("Passed the first review", first_ok), ("Passed both reviews", published)]
+    top = max(name_hits, 1)
+    html = "".join(
+        f'<div class="row"><i class="fill" style="width:{max(4, 100 * math.sqrt(v / top)):.1f}%;transition-delay:{i * 150}ms"></i>'
+        f'<span>{label}</span><b>{v:,}</b></div>' for i, (label, v) in enumerate(rows))
+    return html, flagged
+
+
+def home(con, stats: dict, feed: list[dict]) -> str:
+    bars, axis, rng = weekly_bars(con)
+    fun, flagged = funnel(con, load_decisions())
+    html = (SITE / "_index.html").read_text()
+    subs = {
+        "NAV": NAV, "FOOTER": FOOTER, "BARS": bars, "AXIS": axis, "RANGE": escape(rng), "FUNNEL": fun,
+        "FEED_ROWS": feed_rows(feed, 8),
+        "N_FILINGS": f"{stats['filings']:,}", "N_PEOPLE": f"{stats['people']:,}",
+        "N_ACTIONS": f"{stats['actions']:,}", "N_LINKS": f"{stats['reviewed_matches']:,}",
+        "N_CANDIDATES": f"{flagged:,}",
+    }
+    for k, v in subs.items():
+        html = html.replace("{{" + k + "}}", v)
+    return html
+
+
 # ------------------------------------------------------------------ main
 
 def main() -> None:
     con = db()
-    offering, confirmed = load(con)
+    offering, confirmed, n_actions = load(con)
     persons, records = person_rows(con)
 
     if DIST.exists():
         shutil.rmtree(DIST)
-    shutil.copytree(SITE, DIST, dirs_exist_ok=True)
-    files = sum(1 for p in SITE.rglob("*") if p.is_file())
+    # Files starting with "_" and ending in .html are templates, not pages.
+    shutil.copytree(SITE, DIST, ignore=lambda d, names: [n for n in names if n.startswith("_") and n.endswith(".html")])
+    files = sum(1 for p in DIST.rglob("*") if p.is_file())
 
     ranked = sorted(
         (pid for pid, p in persons.items() if pid in confirmed or p["n_issuers"] >= MIN_ISSUERS_FOR_PAGE),
@@ -276,26 +468,27 @@ def main() -> None:
 
     issuers: dict[str, dict] = {}
     for pid in with_pages:
-        p = persons[pid]
-        d = DIST / "p" / p["slug"]
-        d.mkdir(parents=True)
-        (d / "index.html").write_text(person_page(p, records[pid], confirmed.get(pid, []), offering))
-        files += 1
         for r in records[pid]:
             if r["cik"]:
                 entry = issuers.setdefault(r["cik"], {"name": r["issuer"], "people": {}})
-                entry["people"][pid] = (p, pid in confirmed)
+                entry["people"][pid] = (persons[pid], pid in confirmed)
 
-    files += write_shards(shard_entries(persons, records, with_pages, confirmed))
-
-    budget = MAX_FILES - files - 10
+    shard_files = write_shards(shard_entries(persons, records, with_pages, confirmed))
+    files += shard_files
+    budget = MAX_FILES - files - len(with_pages) - 10
     ranked_issuers = sorted(issuers.items(), key=lambda kv: (
         not any(f for _, f in kv[1]["people"].values()), -len(kv[1]["people"])))
+    issuer_pages = {cik for cik, _ in ranked_issuers[:max(budget, 0)]}
+
+    for pid in with_pages:
+        p = persons[pid]
+        d = DIST / "p" / p["slug"]
+        d.mkdir(parents=True)
+        (d / "index.html").write_text(person_page(p, records[pid], confirmed.get(pid, []), offering, issuer_pages))
     for cik, info in ranked_issuers[:max(budget, 0)]:
         d = DIST / "i" / str(int(cik))
         d.mkdir(parents=True)
         (d / "index.html").write_text(issuer_page(cik, info["name"], list(info["people"].values())))
-        files += 1
 
     feed = []
     for pid, acts in confirmed.items():
@@ -312,22 +505,25 @@ def main() -> None:
     feed.sort(key=lambda e: e["filed"], reverse=True)
     (DIST / "feed").mkdir()
     (DIST / "feed" / "index.html").write_text(feed_page(feed))
+    (DIST / "method").mkdir()
+    (DIST / "method" / "index.html").write_text(
+        page(f"Method | {SITE_NAME}", (SITE / "_method.html").read_text()))
+    (DIST / "404.html").write_text(page(f"Not found | {SITE_NAME}", """<section class="page-head"><div class="wrap">
+<span class="label">404</span><h1 class="h-l" style="margin-top:18px">Page not found.</h1>
+<p class="lede">This page may have moved when the data was rebuilt. <a href="/#top">Search by name</a> instead.</p></div></section>"""))
 
     stats = {
         "people": len(persons), "person_pages": len(with_pages),
-        "issuer_pages": min(len(issuers), max(budget, 0)),
+        "issuer_pages": len(issuer_pages),
         "reviewed_matches": sum(len(v) for v in confirmed.values()),
+        "people_with_matches": len(confirmed),
+        "actions": n_actions,
         "filings": con.execute("SELECT COUNT(*) FROM submission").fetchone()[0],
         "quarters": list(con.execute("SELECT MIN(quarter), MAX(quarter) FROM submission").fetchone()),
         "built": date.today().isoformat(),
     }
     (DIST / "stats.json").write_text(json.dumps(stats))
-    index_html = (SITE / "index.html").read_text()
-    if index_html:
-        (DIST / "index.html").write_text(index_html.replace("{{STATS}}", escape(
-            f"{stats['people']:,} people across {stats['filings']:,} Form D filings. "
-            f"{stats['reviewed_matches']:,} reviewed links to SEC actions. Updated {stats['built']}.")))
-    files += 3
+    (DIST / "index.html").write_text(home(con, stats, feed))
     total = sum(1 for p in DIST.rglob("*") if p.is_file())
     print(json.dumps({**stats, "files": total}))
     if total > 20_000:
