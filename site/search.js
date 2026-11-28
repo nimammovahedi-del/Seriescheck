@@ -21,15 +21,21 @@
     if (!indexes[dir]) indexes[dir] = await (await fetch(`/search/${dir}index.json`)).json();
     return indexes[dir];
   }
-  async function getShard(dir, name) {
-    const url = `/search/${dir}${name.replace(/ /g, "_")}.json`;
+  async function getShard(dir, i) {
+    const url = `/search/${dir}${i}.json`;
     if (!cache[url]) cache[url] = await (await fetch(url)).json();
     return cache[url];
   }
-  function shardFor(index, key) {
-    let best = "";
-    for (const p of index) if (p !== "_" && key.startsWith(p) && p.length > best.length) best = p;
-    return best || (index.includes("_") ? "_" : null);
+  // index[i] is the first key in shard i (keys sorted). Return the shards that
+  // can hold keys starting with q, and whether there were more than `cap`.
+  function shardsFor(index, q, cap) {
+    let i = 0;
+    // Keys equal to q can start in the shard before the first one named q, so use "<".
+    for (let k = 0; k < index.length; k++) if (index[k] < q) i = k; else break;
+    const out = [i];
+    const end = q + "\uffff";
+    for (let k = i + 1; k < index.length && index[k] < end; k++) out.push(k);
+    return {ids: out.slice(0, cap), more: out.length > cap};
   }
 
   // ---------------------------------------------------------------- people
@@ -57,7 +63,7 @@
     if (toks.length < 2) { out.innerHTML = raw.trim() ? '<p class="hint">Type a first and last name.</p>' : ''; return; }
     const index = await getIndex("");
     // Any token could be the surname ("Smith John" or "John Smith"); try the last first.
-    const shards = [...new Set([toks[toks.length - 1], toks[0]].map((t) => shardFor(index, t)).filter(Boolean))];
+    const shards = [...new Set([toks[toks.length - 1], toks[0]].flatMap((t) => shardsFor(index, t, 3).ids))];
     const rows = [];
     for (const s of shards) {
       for (const r of await getShard("", s)) {
@@ -93,16 +99,9 @@
     const q = coKey(raw);
     if (q.length < 3) { out.innerHTML = raw.trim() ? '<p class="hint">Type at least three letters of the name.</p>' : ''; return; }
     const index = await getIndex("co/");
-    let names = [];
-    const exact = shardFor(index, q);
-    if (exact && exact !== "_") names = [exact];
-    else {
-      names = index.filter((p) => p.startsWith(q));
-      if (!names.length && exact) names = [exact];
-    }
-    const partial = names.length > 6;
+    const {ids, more: partial} = shardsFor(index, q, 6);
     const rows = [];
-    for (const s of names.slice(0, 6)) {
+    for (const s of ids) {
       for (const r of await getShard("co/", s)) if (coKey(r[0]).startsWith(q)) rows.push(r);
     }
     rows.sort((a, b) => b[8] - a[8] || b[6] - a[6] || b[3] - a[3]);

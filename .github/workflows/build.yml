@@ -74,7 +74,7 @@ jobs:
       - name: Match people to SEC actions
         run: python -m pipeline.match --fetch-texts "$FETCH_TEXTS" --fetch-docs "$FETCH_DOCS"
       - name: Match brokers and finders to SEC actions
-        run: python -m pipeline.match_recipients
+        run: python -m pipeline.match_recipients --fetch-texts 1500
       - name: Build site
         run: python -m pipeline.build_site
 

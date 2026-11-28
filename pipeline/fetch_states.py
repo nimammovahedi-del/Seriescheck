@@ -33,7 +33,8 @@ UA = "Mozilla/5.0 (compatible; Seriescheck research tool)"
 
 
 def get(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,*/*",
+                                               "Accept-Language": "en-US,en;q=0.8"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read().decode("utf-8", "replace")
 
@@ -79,11 +80,14 @@ def main(argv: list[str] | None = None) -> None:
     total = 0
     for page in range(args.max_pages):
         try:
-            rows = parse_tx(get(f"{TX_LIST}?page={page}"))
+            body = get(f"{TX_LIST}?page={page}")
         except Exception as exc:  # noqa: BLE001
             print(f"tx page {page}: {exc}")
             break
+        rows = parse_tx(body)
         if not rows:
+            if page == 0:
+                print(f"tx page 0: no orders found in {len(body)} characters: {body[:400]!r}")
             break
         new = save(con, rows)
         con.commit()

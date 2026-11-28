@@ -39,8 +39,7 @@ jobs:
           curl -sf "https://seriescheck.pages.dev/data/reviewed-links.csv" -o sample/reviewed-links.csv || true
           curl -sf "https://seriescheck.pages.dev/search/co/index.json" -o sample/co-index.json || true
           curl -sf "$SITE/search/index.json" -o sample/search/index.json
-          first=$(python3 -c "import json;print(json.load(open('sample/search/index.json'))[len(json.load(open('sample/search/index.json')))//2])")
-          first=${first// /_}
+          first=$(python3 -c "import json;print(len(json.load(open('sample/search/index.json')))//2)")
           curl -sf "$SITE/search/$first.json" -o "sample/search/$first.json"
           slug=$(python3 -c "import json,sys;d=json.load(open('sample/search/$first.json'));print(next(r[6] for r in d if r[6]))" || true)
           [ -n "$slug" ] && curl -sf "$SITE/p/$slug/" -o sample/p/person.html
