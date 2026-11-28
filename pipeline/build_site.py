@@ -591,8 +591,9 @@ def funnel(con, decisions: dict) -> tuple[str, int]:
             ("Passed the first review", first_ok), ("Passed both reviews", published)]
     top = max(name_hits, 1)
     html = "".join(
-        f'<div class="row"><i class="fill" style="width:{max(4, 100 * math.sqrt(v / top)):.1f}%;transition-delay:{i * 150}ms"></i>'
-        f'<span>{label}</span><b>{v:,}</b></div>' for i, (label, v) in enumerate(rows))
+        f'<div class="row"><span>{label}</span><b>{v:,}</b>'
+        f'<div class="bar"><i class="fill" style="width:{max(2, 100 * math.sqrt(v / top)):.1f}%;transition-delay:{i * 150}ms"></i></div></div>'
+        for i, (label, v) in enumerate(rows))
     return html, flagged
 
 
