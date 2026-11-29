@@ -6,7 +6,8 @@ site is never crawled: Nima approved reading only these monthly summary PDFs
 (2026-11-29). Each table row was copied into sources/ca_dfpi.jsonl with its
 subjects, places, actions, date, charging sections and case summary.
 
-Only securities matters are loaded (Corporate Securities Law, broker-dealers,
+Only securities matters are loaded, leaving out administrative revocations (see
+ADMINISTRATIVE) (Corporate Securities Law, broker-dealers,
 investment and commodity advisers). They go into the actions table with kind
 "ca", and the row's own text is stored as the record text, so the matcher and
 the reviews never fetch anything from dfpi.ca.gov.
@@ -32,13 +33,24 @@ def row_text(r: dict) -> str:
     return re.sub(r"\s+", " ", " | ".join(p for p in parts if p)).strip()
 
 
+# Not misconduct findings, so never linked to anyone: certificates summarily revoked
+# for unpaid fees, missed filings, or because the firm stopped operating or could
+# not be found (Corporations Code 25242(b), 25242(c)(1), 25608(q)); orders setting
+# those aside; and DFPI's part in a broker's own request to expunge complaints.
+ADMINISTRATIVE = re.compile(r"Expungement|^\W*(Order )?(Summarily Revoking|Setting Aside)", re.I)
+
+
+def administrative(r: dict) -> bool:
+    return bool(ADMINISTRATIVE.search(r.get("action", "")))
+
+
 def load_rows() -> list[dict]:
     if not SOURCE.exists():
         return []
     rows = [json.loads(l) for l in SOURCE.read_text().splitlines() if l.strip()]
     out, seen = [], set()
     for r in rows:
-        if not r.get("securities") or not r.get("subjects") or not r.get("date"):
+        if not r.get("securities") or not r.get("subjects") or not r.get("date") or administrative(r):
             continue
         month = r["date"][:7]
         # stable id: the same row keeps its id when other rows are added
