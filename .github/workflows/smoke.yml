@@ -27,7 +27,7 @@ jobs:
             code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path")
             echo "$code $path" | tee -a sample/status.txt
           done
-          for path in / /method/ /style.css /feed.xml /sitemap.xml /robots.txt /img/og.png /search/co/index.json /data/reviewed-links.csv /data/raised-after-an-action.csv /no-such-page; do
+          for path in / /method/ /style.css /feed.xml /sitemap.xml /robots.txt /img/og.png /favicon.ico /apple-touch-icon.png /site.webmanifest /img/icon-512.png /search/co/index.json /data/reviewed-links.csv /data/raised-after-an-action.csv /no-such-page; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://seriescheck.pages.dev$path")
             echo "$code pages.dev$path" | tee -a sample/status.txt
           done
