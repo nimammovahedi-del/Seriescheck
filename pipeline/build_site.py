@@ -407,8 +407,8 @@ def timeline_svg(recs: list[dict], acts: list[dict]) -> str:
     legend = ('<g font-family="Geist Mono,monospace" font-size="12" fill="#9aa3ab">'
               f'<rect x="{L}" y="140" width="2" height="10" fill="#fff"/><text x="{L + 10}" y="149">Form D filing</text>'
               f'<rect x="{L + 130}" y="139" width="10" height="10" fill="#1e6ef3"/><text x="{L + 148}" y="149">Reviewed enforcement action</text></g>')
-    return (f'<svg class="timeline" viewBox="0 0 {W} {H + 10}" role="img" aria-label="Timeline of filings and SEC actions">'
-            + "".join(parts) + legend + "</svg>")
+    return (f'<div class="scroll-x tl"><svg class="timeline" viewBox="0 0 {W} {H + 10}" role="img" aria-label="Timeline of filings and SEC actions">'
+            + "".join(parts) + legend + "</svg></div>")
 
 
 def graph_svg(name: str, recs: list[dict], linked_issuers: set[str], issuer_pages: set[str] = frozenset()) -> str:
@@ -479,7 +479,7 @@ def actions_block(acts: list[dict]) -> str:
         items.append(
             f'<div class="action"><div class="when">{escape(a["date"])} · {kind_label(a["kind"])} {escape(a["release_no"])}</div>'
             f'<h3>{escape(a["respondents"])}</h3>{label_html(a)}'
-            f'<a class="src" href="{escape(a["url"])}" rel="noopener">Read the SEC record →</a>'
+            f'<a class="src" href="{escape(a["url"])}" rel="noopener">{"Read the SEC record" if a["kind"] in ("litigation", "admin") else "Read the state order"} →</a>'
             f'<div class="why"><b>Why this is linked:</b> {escape(d.get("reason", ""))}'
             + (f' <a href="{escape(d["source"])}" rel="noopener">Source document →</a>'
                if str(d.get("source", "")).startswith("https://") else "") + '</div></div>')
@@ -515,7 +515,7 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
 <div class="facts">
   <div class="fact"><b>{p['n_filings']}</b><span>Form D filings</span></div>
   <div class="fact"><b>{p['n_issuers']}</b><span>Issuers</span></div>
-  <div class="fact"><b>{p['first_date'][:4]}–{p['last_date'][:2 + 2][-2:]}</b><span>Years named</span></div>
+  <div class="fact"><b>{p['first_date'][:4] if p['first_date'][:4] == p['last_date'][:4] else p['first_date'][:4] + '–' + p['last_date'][2:4]}</b><span>Years named</span></div>
   <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed enforcement actions</span></div>
 </div>
 {after}
