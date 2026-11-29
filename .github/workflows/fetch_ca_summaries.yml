@@ -1,9 +1,11 @@
-name: Fetch DFPI monthly summaries (one time)
+name: Fetch new DFPI monthly summaries
 
-# Nima approved (2026-11-29) downloading only the DFPI monthly enforcement
-# summary PDFs listed in sources/ca_dfpi_pdfs.txt. DFPI's robots.txt opts out
-# of AI crawlers, so nothing else on dfpi.ca.gov is fetched, here or anywhere.
-# Run by hand only. Texts are saved to the data-ca branch.
+# Nima approved (2026-11-29) reading DFPI's monthly enforcement summary PDFs
+# and adding new months on their own. DFPI's robots.txt opts out of AI
+# crawlers, so nothing else on dfpi.ca.gov is fetched, here or anywhere: the
+# script only tries the file names DFPI uses for a month's summary PDF.
+# Started by the monthly Seriescheck update. New PDFs and their text are added
+# to the data-ca branch.
 on:
   workflow_dispatch:
 
@@ -16,23 +18,23 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: sudo apt-get install -y -q poppler-utils >/dev/null
-      - name: Download the listed PDFs only
+      - name: Restore earlier downloads
         run: |
           mkdir -p ca
-          while read -r url; do
-            [ -z "$url" ] && continue
-            name=$(basename "$url" .pdf)
-            curl -sSfL -A "Mozilla/5.0 (compatible; Seriescheck research tool)" -o "ca/$name.pdf" "$url" \
-              && pdftotext -layout "ca/$name.pdf" "ca/$name.txt" && echo "ok $name" || echo "FAILED $url"
-            sleep 5
-          done < sources/ca_dfpi_pdfs.txt
+          if git fetch -q origin data-ca; then git archive origin/data-ca ca | tar -x; fi
+          ls ca | wc -l
+      - name: Download new monthly summaries only
+        run: python -m pipeline.fetch_ca_summaries --dir ca | tee ca/last_run.txt
       - name: Save to data-ca
         run: |
           git config user.name "seriescheck-bot"
           git config user.email "actions@users.noreply.github.com"
-          git checkout --orphan data-ca
+          git checkout -q --orphan data-ca
           git rm -rq --cached .
           git add -f ca
           git commit -qm "DFPI monthly summaries from run ${{ github.run_id }}"
-          git push -f origin data-ca
+          git push -qf origin data-ca
