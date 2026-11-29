@@ -15,13 +15,11 @@ from .common import ROOT
 OUT = ROOT / "probe_ca"
 UA = "Mozilla/5.0 (compatible; Seriescheck research tool)"
 PAGES = {
-    "sitemap.xml": "https://dfpi.ca.gov/sitemap.xml",
-    "sitemap_index.xml": "https://dfpi.ca.gov/sitemap_index.xml",
-    "summary_by_month.html": "https://dfpi.ca.gov/rules-enforcement/summary-of-actions-and-orders-listed-by-month/",
-    "key_oct_2026.html": "https://dfpi.ca.gov/alert/key-enforcement-actions-october-2026/",
-    "actions_and_orders.html": "https://dfpi.ca.gov/rules-enforcement/actions_and_orders/",
-    "wp_types.json": "https://dfpi.ca.gov/wp-json/wp/v2/types",
-    "wp_root.json": "https://dfpi.ca.gov/wp-json/",
+    "ea_sample.json": "https://dfpi.ca.gov/wp-json/wp/v2/enforcement_action?per_page=5",
+    "ea_sample_head.txt": "https://dfpi.ca.gov/wp-json/wp/v2/enforcement_action?per_page=100&_fields=id",
+    "categories.json": "https://dfpi.ca.gov/wp-json/wp/v2/categories?per_page=100",
+    "categories2.json": "https://dfpi.ca.gov/wp-json/wp/v2/categories?per_page=100&page=2",
+    "ea_page.html": "https://dfpi.ca.gov/enforcement_action/a-better-chance-services-inc/",
 }
 
 
@@ -40,25 +38,18 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     report = {}
     for name, url in PAGES.items():
-        code, body = get(url)
-        report[name] = {"url": url, "status": code, "bytes": len(body)}
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                code, body, hdr = r.status, r.read(), dict(r.headers)
+        except Exception as e:  # noqa: BLE001
+            code, body, hdr = 0, str(e).encode(), {}
+        report[name] = {"url": url, "status": code, "bytes": len(body),
+                        "total": hdr.get("X-WP-Total"), "pages": hdr.get("X-WP-TotalPages")}
         (OUT / name).write_bytes(body[:3_000_000])
         time.sleep(2)
-    # follow sub-sitemaps whose names look relevant
-    subs = []
-    for name in ("sitemap.xml", "sitemap_index.xml"):
-        subs += re.findall(r"<loc>([^<]+)</loc>", (OUT / name).read_text("utf-8", "replace"))
-    report["sub_sitemaps"] = subs[:200]
-    for u in subs:
-        if re.search(r"order|action|enforce|alert|attachment|post", u, re.I) and u.endswith(".xml"):
-            code, body = get(u)
-            fname = "sm_" + re.sub(r"[^A-Za-z0-9]+", "_", u.split("/")[-1])
-            (OUT / fname).write_bytes(body[:3_000_000])
-            report[fname] = {"url": u, "status": code, "bytes": len(body),
-                             "locs": len(re.findall(rb"<loc>", body))}
-            time.sleep(2)
     (OUT / "report.json").write_text(json.dumps(report, indent=1))
-    print(json.dumps(report, indent=1)[:6000])
+    print(json.dumps(report, indent=1))
 
 
 if __name__ == "__main__":
