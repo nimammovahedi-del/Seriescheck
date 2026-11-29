@@ -88,11 +88,12 @@ def exemptions(v: str | None) -> str:
 
 def kind_label(kind: str) -> str:
     return {"litigation": "Litigation release", "admin": "Administrative proceeding",
-            "tx": "Texas State Securities Board order"}.get(kind, kind)
+            "tx": "Texas State Securities Board order",
+            "ca": "California DFPI action (monthly summary)"}.get(kind, kind)
 
 
 def kind_short(kind: str) -> str:
-    return {"litigation": "court case", "admin": "SEC order", "tx": "Texas order"}.get(kind, kind)
+    return {"litigation": "court case", "admin": "SEC order", "tx": "Texas order", "ca": "California order"}.get(kind, kind)
 
 
 TYPE_LABELS = {
@@ -709,7 +710,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 <form class="filters" data-filters onsubmit="return false">
   <label class="fsearch"><span class="sr">Search</span><input type="search" name="q" placeholder="Search a person, issuer or city" autocomplete="off"></label>
   <div class="seg" role="group" aria-label="Action type">
-    <button type="button" data-kind="" class="on">All</button><button type="button" data-kind="litigation">Court cases</button><button type="button" data-kind="admin">SEC orders</button><button type="button" data-kind="tx">Texas orders</button>
+    <button type="button" data-kind="" class="on">All</button><button type="button" data-kind="litigation">Court cases</button><button type="button" data-kind="admin">SEC orders</button><button type="button" data-kind="tx">Texas orders</button><button type="button" data-kind="ca">California orders</button>
   </div>
   <select name="year" aria-label="Year filed"><option value="">Any year</option>{year_opts}</select>
   <select name="min" aria-label="Amount sold"><option value="0">Any amount</option><option value="1000000">$1M+ sold</option><option value="10000000">$10M+ sold</option><option value="100000000">$100M+ sold</option></select>
@@ -904,7 +905,7 @@ def common_subs(con, stats: dict) -> dict:
         "N_FILINGS": f"{stats['filings']:,}", "N_PEOPLE": f"{stats['people']:,}",
         "N_ACTIONS": f"{stats['actions']:,}", "N_LINKS": f"{stats['reviewed_matches']:,}",
         "N_CANDIDATES": f"{flagged:,}",
-        "N_LR": f"{kinds.get('litigation', 0):,}", "N_AP": f"{kinds.get('admin', 0):,}", "N_TX": f"{kinds.get('tx', 0):,}",
+        "N_LR": f"{kinds.get('litigation', 0):,}", "N_AP": f"{kinds.get('admin', 0):,}", "N_TX": f"{kinds.get('tx', 0):,}", "N_CA": f"{kinds.get('ca', 0):,}",
     }
 
 

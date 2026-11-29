@@ -267,6 +267,49 @@ class TexasTest(unittest.TestCase):
         self.assertTrue(rows[0]["url"].endswith("ENF-26-CDO-9999.pdf"))
 
 
+class CaliforniaTest(unittest.TestCase):
+    def test_load_rows_keeps_securities_and_never_fetches(self):
+        import json, tempfile
+        from pathlib import Path
+        from pipeline import load_ca
+        from pipeline.match import doc_links, release_text
+        rows = [{"month": "October 2026", "pdf": "https://dfpi.ca.gov/wp-content/uploads/x.pdf", "section": "enforcement",
+                 "subjects": ["Quentin R. Testperson", "Examplecorp LLC"], "places": ["Fresno, California"],
+                 "action": "Desist and Refrain Order", "date": "2026-10-02",
+                 "violations": "Unlawful Offer and Sale of Securities (Corporations Code Section 25110)",
+                 "summary": "", "securities": True},
+                {"month": "October 2026", "pdf": "https://dfpi.ca.gov/wp-content/uploads/x.pdf", "section": "enforcement",
+                 "subjects": ["Some Escrow Inc."], "places": [], "action": "Order", "date": "2026-10-03",
+                 "violations": "Unlawful Escrow Law Activity", "summary": "", "securities": False}]
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "ca.jsonl"
+            src.write_text("\n".join(json.dumps(r) for r in rows))
+            old = load_ca.SOURCE
+            load_ca.SOURCE = src
+            try:
+                got = load_ca.load_rows()
+                again = load_ca.load_rows()
+            finally:
+                load_ca.SOURCE = old
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0]["kind"], "ca")
+        self.assertEqual(got[0]["action_id"], again[0]["action_id"])
+        self.assertIn("Fresno, California", got[0]["_text"])
+        self.assertEqual(doc_links(got[0]), [])
+
+        class NoDb:
+            def execute(self, *a):
+                class R:
+                    def fetchone(self):
+                        return None
+                return R()
+        from pipeline import match
+        match.FETCH_BUDGET["left"] = 5
+        self.assertEqual(release_text(NoDb(), got[0]["action_id"], got[0]["url"]), "")
+        self.assertEqual(match.FETCH_BUDGET["left"], 5)
+        match.FETCH_BUDGET["left"] = 0
+
+
 class PartySplitTest(unittest.TestCase):
     def test_split(self):
         from pipeline.fetch_actions import split_parties
