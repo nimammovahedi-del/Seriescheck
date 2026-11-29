@@ -448,15 +448,18 @@ def apply_party_fixes(con) -> None:
 def write_unparsed(con) -> None:
     """Actions whose respondent line gave no names, for review to read them."""
     out = REVIEW / "unparsed_actions.jsonl"
+    FETCH_BUDGET["left"] += 500  # their own allowance: they never reach the candidate loop
     n = 0
     with out.open("w") as fh:
         for a in con.execute("SELECT a.* FROM actions a WHERE NOT EXISTS "
-                             "(SELECT 1 FROM action_parties p WHERE p.action_id=a.action_id)"):
-            rel = con.execute("SELECT text FROM release_texts WHERE action_id=?", (a["action_id"],)).fetchone()
+                             "(SELECT 1 FROM action_parties p WHERE p.action_id=a.action_id)").fetchall():
+            text = release_text(con, a["action_id"], a["url"])  # fetched once, within the budget
+            rel = (text,) if text else None
             fh.write(json.dumps({"action_id": a["action_id"], "kind": a["kind"], "release_no": a["release_no"],
                                  "date": a["date"], "respondents": a["respondents"], "url": a["url"],
                                  "release_start": (rel[0] if rel else "")[:2500]}) + "\n")
             n += 1
+    con.commit()
     print(f"{n} actions with no names read, written to {out}")
 
 
