@@ -199,9 +199,10 @@ def social_meta(title: str, desc: str, path: str) -> str:
     return (f'<link rel="canonical" href="{escape(url)}">\n'
             f'<meta property="og:type" content="website"><meta property="og:site_name" content="{SITE_NAME}">\n'
             f'<meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(desc)}">\n'
-            f'<meta property="og:url" content="{escape(url)}"><meta property="og:image" content="{SITE_URL}/img/og.png">\n'
+            f'<meta property="og:url" content="{escape(url)}"><meta property="og:image" content="{SITE_URL}/img/og.png?v=2">\n'
             f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n'
-            f'<meta name="twitter:card" content="summary_large_image">\n'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{SITE_URL}/img/og.png?v=2">\n'
+            f'<meta property="og:image:alt" content="Seriescheck: check the raise before you wire.">\n'
             f'<link rel="alternate" type="application/rss+xml" title="{SITE_NAME}: raised after an enforcement action" href="/feed.xml">')
 
 
@@ -213,9 +214,9 @@ def page(title: str, body: str, *, description: str = "", path: str = "") -> str
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
 {social_meta(title, desc, path) if path else ""}
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <script>(function(){{try{{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.dataset.theme="light"}}catch(e){{}}}})()</script>
-<link rel="icon" href="/img/mark.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/style.css">
 </head><body>
 {NAV}
