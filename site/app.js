@@ -155,4 +155,24 @@
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }));
+
+  // ---------------------------------------------------------- phones
+  // Label each table cell with its column name, so rows can stack on narrow screens.
+  document.querySelectorAll("table.table").forEach((t) => {
+    const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    t.querySelectorAll("tbody tr").forEach((tr) => [...tr.cells].forEach((td, i) => {
+      if (heads[i]) td.dataset.label = heads[i];
+    }));
+  });
+  // Wide charts scroll sideways on phones: start the issuer graph at its centre
+  // and the timeline at its most recent end.
+  const placeScroll = () => {
+    document.querySelectorAll(".scroll-x").forEach((box) => {
+      const extra = box.scrollWidth - box.clientWidth;
+      if (extra <= 0) return;
+      if (box.querySelector(".graph")) box.scrollLeft = extra / 2;
+      else if (box.classList.contains("tl")) box.scrollLeft = extra;
+    });
+  };
+  placeScroll();
 })();
