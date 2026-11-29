@@ -1,0 +1,46 @@
+name: Copy sample pages for layout checks
+
+# Copies a few live pages with their CSS, scripts and fonts to the
+# page-mirror branch, so layouts can be checked at phone size elsewhere.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: https://seriescheck.pages.dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy pages
+        run: |
+          set -e
+          mkdir -p m && cd m
+          curl -sf "$SITE/data/reviewed-links.csv" -o links.csv
+          person=$(python3 -c "import csv,collections;r=list(csv.DictReader(open('links.csv')));c=collections.Counter(x['page'] for x in r);print(c.most_common(1)[0][0])")
+          person2=$(python3 -c "import csv;r=list(csv.DictReader(open('links.csv')));print(r[len(r)//2]['page'])")
+          curl -sf "$person" -o p1.html
+          issuer=$(grep -oE 'href="/i/[0-9]+/' p1.html | head -1 | sed 's/href="//')
+          urls="$SITE/ $SITE/method/ $SITE/feed/ $SITE/no-such-page $person $person2"
+          [ -n "$issuer" ] && urls="$urls $SITE$issuer"
+          for u in $urls; do wget -q -e robots=off -p -E -nH --content-on-error "$u" || true; done
+          for f in search.js app.js after.js search/index.json search/co/index.json stats.json; do
+            mkdir -p "$(dirname "$f")"; curl -sf "$SITE/$f" -o "$f" || true
+          done
+          first=$(python3 -c "import json;print(len(json.load(open('search/index.json')))//2)" || echo 0)
+          curl -sf "$SITE/search/$first.json" -o "search/$first.json" || true
+          rm -f links.csv p1.html
+          find . -type f | head -100
+      - name: Save copy
+        run: |
+          git config user.name "seriescheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan page-mirror
+          git rm -rq --cached .
+          git add -f m
+          git commit -qm "Page copy $(date -u +%FT%TZ)"
+          git push -f origin page-mirror
