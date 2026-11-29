@@ -39,6 +39,15 @@ def main() -> None:
     out["release_texts_by_kind"] = q(con, "SELECT a.kind, COUNT(*), SUM(t.text IS NOT NULL AND t.text != '') FROM actions a LEFT JOIN release_texts t ON t.action_id=a.action_id GROUP BY a.kind")
     out["doc_texts"] = q(con, "SELECT a.kind, COUNT(DISTINCT d.action_id), SUM(d.text != '') FROM doc_texts d JOIN actions a ON a.action_id=d.action_id GROUP BY a.kind")
     out["candidates_by_status_kind"] = q(con, "SELECT c.status, a.kind, COUNT(*) FROM candidates c JOIN actions a ON a.action_id=c.action_id GROUP BY c.status, a.kind")
+    out["candidates_text"] = q(con, """SELECT c.status, a.kind,
+        SUM(EXISTS (SELECT 1 FROM release_texts t WHERE t.action_id=c.action_id AND t.text != '')),
+        SUM(EXISTS (SELECT 1 FROM doc_texts d WHERE d.action_id=c.action_id AND d.text != '')),
+        COUNT(*) FROM candidates c JOIN actions a ON a.action_id=c.action_id GROUP BY c.status, a.kind""")
+    out["actions_with_candidates_no_text"] = q(con, """SELECT a.kind, COUNT(DISTINCT a.action_id) FROM actions a
+        JOIN candidates c ON c.action_id=a.action_id
+        WHERE NOT EXISTS (SELECT 1 FROM release_texts t WHERE t.action_id=a.action_id AND t.text != '') GROUP BY a.kind""")
+    out["admin_by_month_2024_2026"] = q(con, "SELECT substr(date,1,7) m, COUNT(*) FROM actions WHERE kind='admin' AND date >= '2024-01' GROUP BY m ORDER BY m")
+    out["lit_by_month_2024_2026"] = q(con, "SELECT substr(date,1,7) m, COUNT(*) FROM actions WHERE kind='litigation' AND date >= '2024-01' GROUP BY m ORDER BY m")
     out["candidate_people"] = q(con, "SELECT COUNT(DISTINCT person_id) FROM candidates")
     dec = Counter()
     for line in (REVIEW / "decisions.jsonl").read_text().splitlines():
