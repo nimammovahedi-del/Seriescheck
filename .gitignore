@@ -10,3 +10,4 @@ review/queue.jsonl
 review/actions_text.jsonl
 review/recipient_queue.jsonl
 probe_ca/
+review/audit.json
