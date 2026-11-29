@@ -90,6 +90,8 @@ def party_key(name: str) -> tuple[str, str] | None:
 
 
 FETCH_BUDGET = {"left": 0}
+# Never fetched: DFPI opts out of AI crawlers; its rows come from sources/ca_dfpi.jsonl.
+NO_FETCH = re.compile(r"(^|//)([^/]*\.)?dfpi\.ca\.gov", re.I)
 
 
 def release_text(con, action_id: str, url: str) -> str:
@@ -97,6 +99,8 @@ def release_text(con, action_id: str, url: str) -> str:
     if row:
         return row[0]
     is_pdf = url.lower().endswith(".pdf")
+    if NO_FETCH.search(url or ""):
+        return ""
     if FETCH_BUDGET["left"] <= 0 or not url or (is_pdf and not shutil.which("pdftotext")):
         return ""
     FETCH_BUDGET["left"] -= 1
@@ -170,6 +174,8 @@ def doc_links(action: dict) -> list[tuple[str, str]]:
     """PDFs that hold the case itself: the complaint, order or judgment.
     From the listing's document links, or from the release page."""
     found: list[tuple[str, str]] = []
+    if action.get("kind") == "ca" or NO_FETCH.search(action.get("url") or ""):
+        return []
     for line in (action.get("documents") or "").splitlines():
         label, _, url = line.rpartition("|")
         if url.lower().endswith(".pdf"):
