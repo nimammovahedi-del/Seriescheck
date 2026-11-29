@@ -11,3 +11,4 @@ review/actions_text.jsonl
 review/recipient_queue.jsonl
 probe_ca/
 review/audit.json
+review/unparsed_actions.jsonl

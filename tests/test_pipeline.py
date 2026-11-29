@@ -310,6 +310,29 @@ class CaliforniaTest(unittest.TestCase):
         match.FETCH_BUDGET["left"] = 0
 
 
+class DocEvidenceTest(unittest.TestCase):
+    def test_name_only_lead_upgraded_from_documents(self):
+        import json, sqlite3
+        from collections import defaultdict
+        from pipeline.match import doc_evidence_pass
+        con = sqlite3.connect(":memory:")
+        con.executescript("""CREATE TABLE doc_texts (action_id TEXT, url TEXT, label TEXT, text TEXT);
+            CREATE TABLE candidates (person_id TEXT, action_id TEXT, party TEXT, status TEXT, evidence TEXT);""")
+        con.execute("INSERT INTO doc_texts VALUES ('litigation:LR-1','u','complaint',"
+                    "'Defendant Quentin Testperson, age 51, resides in Fresno, California. He controlled Nimbus Gadgets LLC.')")
+        con.execute("INSERT INTO candidates VALUES ('p1','litigation:LR-1','Quentin Testperson','name_only','[]')")
+        con.execute("INSERT INTO candidates VALUES ('p2','litigation:LR-1','Quentin Testperson','name_only','[]')")
+        issuers = defaultdict(set, {"p1": {"NIMBUS GADGETS"}, "p2": {"OTHER THING"}})
+        cities = defaultdict(set, {"p1": {"Fresno"}, "p2": {"Boise"}})
+        states = defaultdict(set, {"p1": {"CA"}, "p2": {"ID"}})
+        self.assertEqual(doc_evidence_pass(con, issuers, cities, states), 1)
+        st, ev = con.execute("SELECT status, evidence FROM candidates WHERE person_id='p1'").fetchone()
+        self.assertEqual(st, "review")
+        types = {e["type"] for e in json.loads(ev)}
+        self.assertEqual(types, {"doc_place", "doc_issuer", "doc_city"})
+        self.assertEqual(con.execute("SELECT status FROM candidates WHERE person_id='p2'").fetchone()[0], "name_only")
+
+
 class PartySplitTest(unittest.TestCase):
     def test_split(self):
         from pipeline.fetch_actions import split_parties

@@ -278,11 +278,16 @@ def main(argv: list[str] | None = None) -> None:
 
     issuers_of: dict[str, set[str]] = defaultdict(set)
     states_of: dict[str, set[str]] = defaultdict(set)
-    for r in con.execute("SELECT person_id, issuer, state FROM person_records"):
+    cities_of: dict[str, set[str]] = defaultdict(set)
+    for r in con.execute("SELECT person_id, issuer, city, state FROM person_records"):
         if r["issuer"]:
             issuers_of[r["person_id"]].add(core_name(r["issuer"]))
         if r["state"]:
             states_of[r["person_id"]].add(r["state"].strip().upper())
+        if r["city"] and len(r["city"].strip()) > 3:
+            cities_of[r["person_id"]].add(r["city"].strip())
+
+    apply_party_fixes(con)
 
     actions = {a["action_id"]: dict(a) for a in con.execute("SELECT * FROM actions")}
     parties: dict[str, list[dict]] = defaultdict(list)
@@ -335,6 +340,8 @@ def main(argv: list[str] | None = None) -> None:
                 counts[status] += 1
         con.commit()
     print(dict(counts))
+    print(f"documents: {doc_evidence_pass(con, issuers_of, cities_of, states_of)} name-only leads "
+          "upgraded to review from the full case documents")
     if args.fetch_docs:
         decided = load_decisions(con)
         need = []
@@ -346,9 +353,111 @@ def main(argv: list[str] | None = None) -> None:
                 need.append(aid)
         need += sorted({aid for (_, aid), d in decided.items()
                         if d.get("decision") == "confirmed" and aid not in need})
+        # then name-only leads, newest first: the release gave only a name, the
+        # complaint or order often gives the person's city and companies
+        queued = set(need)
+        for (aid,) in con.execute(
+                "SELECT c.action_id FROM candidates c JOIN actions a USING (action_id) "
+                "WHERE c.status='name_only' AND a.kind IN ('litigation','admin','tx') "
+                "GROUP BY c.action_id ORDER BY a.date DESC"):
+            if aid not in queued:
+                need.append(aid)
+                queued.add(aid)
         print(f"documents: {len(need)} actions in the queue; fetched {fetch_docs(con, need)} this run")
+    if args.fetch_docs:
+        print(f"documents: {doc_evidence_pass(con, issuers_of, cities_of, states_of)} more name-only leads "
+              "upgraded after this run's downloads")
     write_queue(con)
     write_label_input(con)
+    write_unparsed(con)
+
+
+GENERIC_ISSUER = {"CAPITAL", "FUND", "PARTNERS", "HOLDINGS", "GROUP", "INVESTMENTS", "VENTURES", "MANAGEMENT",
+                  "REAL ESTATE", "PROPERTIES", "EQUITY", "ASSOCIATES", "ENTERPRISES", "INVESTORS"}
+
+
+def _distinctive_issuer(core: str) -> bool:
+    toks = core.split()
+    return bool(toks) and core not in GENERIC_ISSUER and (len(toks) >= 2 or len(toks[0]) >= 6)
+
+
+def _city_near(text: str, surname: str, city: str, window: int = 400) -> bool:
+    cpat = re.compile(rf"\b{re.escape(city)}\b", re.I)
+    for m in re.finditer(rf"\b{re.escape(surname)}\b", text, re.I):
+        if cpat.search(text, max(0, m.start() - window), m.end() + window):
+            return True
+    return False
+
+
+def doc_evidence_pass(con, issuers_of, cities_of, states_of) -> int:
+    """Look for a second link in the full case documents of name-only leads:
+    one of the person's Form D issuers named in the documents, or their city or
+    state given near their surname. Leads with such a link go to review."""
+    texts: dict[str, str] = defaultdict(str)
+    for aid, t in con.execute("SELECT action_id, text FROM doc_texts WHERE text != ''"):
+        texts[aid] += " " + t
+    cleaned: dict[str, str] = {}
+    rows = con.execute("SELECT person_id, action_id, party, evidence FROM candidates "
+                       "WHERE status='name_only'").fetchall()
+    n = 0
+    for pid, aid, party, ev in rows:
+        t = texts.get(aid)
+        if not t:
+            continue
+        surname = party.split()[-1]
+        if surname.upper() in {"JR", "SR", "II", "III", "IV"} and len(party.split()) > 2:
+            surname = party.split()[-2]
+        found = []
+        near = states_near(t, surname) & states_of[pid]
+        if near:
+            found.append({"type": "doc_place", "value": sorted(near)})
+        if aid not in cleaned:
+            cleaned[aid] = f" {clean(t)} "
+        iss = sorted(ic for ic in issuers_of[pid] if _distinctive_issuer(ic) and f" {ic} " in cleaned[aid])
+        if iss:
+            found.append({"type": "doc_issuer", "value": iss[:5]})
+        cities = sorted(c for c in cities_of[pid] if _city_near(t, surname, c))
+        if cities:
+            found.append({"type": "doc_city", "value": cities[:3]})
+        if found:
+            con.execute("UPDATE candidates SET status='review', evidence=? WHERE person_id=? AND action_id=?",
+                        (json.dumps(json.loads(ev) + found), pid, aid))
+            n += 1
+    con.commit()
+    return n
+
+
+def apply_party_fixes(con) -> None:
+    """Names read by review from actions whose respondent line the parser could
+    not split (review/party_fixes.jsonl, checked by a second reviewer)."""
+    path = REVIEW / "party_fixes.jsonl"
+    if not path.exists():
+        return
+    n = 0
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        d = json.loads(line)
+        for p in d.get("parties", []):
+            n += con.execute("INSERT OR IGNORE INTO action_parties VALUES (?,?,?,?)",
+                             (d["action_id"], p["name"], int(bool(p.get("is_entity"))), "clean")).rowcount
+    con.commit()
+    print(f"party fixes: {n} names added")
+
+
+def write_unparsed(con) -> None:
+    """Actions whose respondent line gave no names, for review to read them."""
+    out = REVIEW / "unparsed_actions.jsonl"
+    n = 0
+    with out.open("w") as fh:
+        for a in con.execute("SELECT a.* FROM actions a WHERE NOT EXISTS "
+                             "(SELECT 1 FROM action_parties p WHERE p.action_id=a.action_id)"):
+            rel = con.execute("SELECT text FROM release_texts WHERE action_id=?", (a["action_id"],)).fetchone()
+            fh.write(json.dumps({"action_id": a["action_id"], "kind": a["kind"], "release_no": a["release_no"],
+                                 "date": a["date"], "respondents": a["respondents"], "url": a["url"],
+                                 "release_start": (rel[0] if rel else "")[:2500]}) + "\n")
+            n += 1
+    print(f"{n} actions with no names read, written to {out}")
 
 
 def write_queue(con) -> None:
