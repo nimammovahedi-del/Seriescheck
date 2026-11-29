@@ -1,0 +1,37 @@
+{
+ "ea_sample.json": {
+  "url": "https://dfpi.ca.gov/wp-json/wp/v2/enforcement_action?per_page=5",
+  "status": 200,
+  "bytes": 210732,
+  "total": null,
+  "pages": null
+ },
+ "ea_sample_head.txt": {
+  "url": "https://dfpi.ca.gov/wp-json/wp/v2/enforcement_action?per_page=100&_fields=id",
+  "status": 200,
+  "bytes": 210732,
+  "total": null,
+  "pages": null
+ },
+ "categories.json": {
+  "url": "https://dfpi.ca.gov/wp-json/wp/v2/categories?per_page=100",
+  "status": 200,
+  "bytes": 799,
+  "total": null,
+  "pages": null
+ },
+ "categories2.json": {
+  "url": "https://dfpi.ca.gov/wp-json/wp/v2/categories?per_page=100&page=2",
+  "status": 200,
+  "bytes": 2,
+  "total": null,
+  "pages": null
+ },
+ "ea_page.html": {
+  "url": "https://dfpi.ca.gov/enforcement_action/a-better-chance-services-inc/",
+  "status": 200,
+  "bytes": 162595,
+  "total": null,
+  "pages": null
+ }
+}
