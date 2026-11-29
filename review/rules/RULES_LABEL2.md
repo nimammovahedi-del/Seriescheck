@@ -21,3 +21,5 @@ Output one JSON line per input line, same order:
 `{"action_id": "...", "type": "...", "outcome": "...", "relief": [...], "rule_506d_type": true|false, "rule_506d_note": "...", "summary": "...", "changed": true|false, "note": "<what you changed and why, or empty>"}`
 
 Texas State Securities Board orders (kind "tx") are state orders, not SEC: use type cease_and_desist or other as fits; rule_506d_type is true for a final state order that bars the person from securities, insurance or banking business or is based on fraud (Rule 506(d)(1)(iii)); emergency orders are not final unless the text says they became final.
+
+For Texas ("tx") and California DFPI ("ca") actions, apply the state rules in RULES_LABEL.md: rule_506d_type is true only for a final state order that bars the person from securities, insurance or banking business, or is based on fraudulent, manipulative or deceptive conduct.
