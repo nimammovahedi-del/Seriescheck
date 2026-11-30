@@ -24,7 +24,7 @@
     </div>
     <form class="search" id="q-form" role="search">
       <label class="sr" for="q">Full name</label>
-      <input id="q" type="search" placeholder="Full name, for example Jane Doe" autocomplete="off">
+      <input id="q" type="search" placeholder="Full name, for example Jane Doe" data-short="Full name" autocomplete="off">
       <button class="btn btn-blue" type="submit">Search <span>→</span></button>
     </form>
     <p class="hint">{{N_PEOPLE}} people · {{N_FILINGS}} filings · {{RANGE}}</p>
@@ -68,6 +68,7 @@
       <article class="step rv d3"><div class="art"><img src="/img/review.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">04</span><h3>Two separate reviews.</h3><p>Each possible link is read against the SEC record twice. Of {{N_CANDIDATES}} possible links so far, {{N_LINKS}} passed both.</p></div></article>
       <article class="step rv d3"><div class="art"><img src="/img/publish.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">05</span><h3>Sourced, dated, correctable.</h3><p>Every page links to the original filings and SEC records, and says why each link was made.</p></div></article>
     </div>
+    <p class="swipe-hint" aria-hidden="true">Swipe for all five steps <span>→</span></p>
     <p style="margin-top:28px"><a class="btn btn-white" href="/method/">Read the method <span>→</span></a></p>
   </div>
 </section>

@@ -105,13 +105,15 @@
   const GLYPHS = "0123456789$%#/{}[]<>+=*";
   function scramble(el) {
     const final = el.dataset.final || el.textContent; el.dataset.final = final;
-    if (reduce) { el.textContent = final; return; }
+    if (reduce || el.dataset.busy) { el.textContent = final; return; }
+    el.dataset.busy = "1";
     const start = performance.now(), dur = 1100;
     const step = (now) => {
       const p = Math.min(1, (now - start) / dur), keep = Math.floor(p * final.length);
       el.textContent = final.split("").map((ch, i) =>
         i < keep || ch === " " || ch === "," ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0]).join("");
       if (p < 1) requestAnimationFrame(step);
+      else { el.textContent = final; delete el.dataset.busy; }
     };
     requestAnimationFrame(step);
   }
@@ -175,4 +177,6 @@
     });
   };
   placeScroll();
+  // Short search placeholders on narrow screens, so the hint is not cut off.
+  if (window.innerWidth < 520) document.querySelectorAll("input[type=search][data-short]").forEach((i) => { i.placeholder = i.dataset.short; });
 })();
