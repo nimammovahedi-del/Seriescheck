@@ -4,6 +4,11 @@ name: Copy sample pages for layout checks
 # page-mirror branch, so layouts can be checked at phone size elsewhere.
 on:
   workflow_dispatch:
+    inputs:
+      names:
+        description: 'Extra people to copy, separated by |'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -27,6 +32,10 @@ jobs:
           issuer=$(grep -oE 'href="/i/[0-9]+/' p1.html | head -1 | sed 's/href="//')
           urls="$SITE/ $SITE/method/ $SITE/feed/ $SITE/no-such-page $person $person2"
           [ -n "$issuer" ] && urls="$urls $SITE$issuer"
+          extra=$(NAMES="${{ inputs.names }}" python3 -c "import csv,os;w=[n.strip().lower() for n in os.environ['NAMES'].split('|') if n.strip()];r=list(csv.DictReader(open('links.csv')));print(' '.join(sorted({x['page'] for x in r if any(n in ' '.join(x.values()).lower() for n in w)})))")
+          urls="$urls $extra"
+          curl -sf "$SITE/feed.xml" -o feed.xml || true
+          grep -o 'href="/data/[^"]*"' $(ls *.html method/*.html 2>/dev/null) 2>/dev/null | head || true
           for u in $urls; do wget -q -e robots=off -p -E -nH --content-on-error "$u" || true; done
           for f in search.js app.js after.js search/index.json search/co/index.json stats.json; do
             mkdir -p "$(dirname "$f")"; curl -sf "$SITE/$f" -o "$f" || true
