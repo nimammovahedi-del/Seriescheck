@@ -89,10 +89,10 @@ def main(argv: list[str] | None = None) -> None:
         name = _none(r["recipientname"])
         if not name:
             continue
-        crd = _none(r["recipientcrdnumber"])
+        crd = _none(r["recipientcrdnumber"]).lstrip("0")
         key = recipient_key(name, crd)
         e = recips.setdefault(key, {"key": key, "name": name, "crd": crd, "bd": _none(r["associatedbdname"]),
-                                    "firm": looks_like_entity(name) or (crd and crd == _none(r["associatedbdcrdnumber"])),
+                                    "firm": looks_like_entity(name) or (crd and crd == _none(r["associatedbdcrdnumber"]).lstrip("0")),
                                     "places": set(), "states": set(), "issuers": set(), "n": 0})
         e["n"] += 1
         if _none(r["city"]):

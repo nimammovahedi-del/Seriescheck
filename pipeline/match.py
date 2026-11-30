@@ -370,6 +370,7 @@ def main(argv: list[str] | None = None) -> None:
     write_queue(con)
     write_label_input(con)
     write_unparsed(con)
+    write_followups(con)
 
 
 GENERIC_ISSUER = {"CAPITAL", "FUND", "PARTNERS", "HOLDINGS", "GROUP", "INVESTMENTS", "VENTURES", "MANAGEMENT",
@@ -443,6 +444,41 @@ def apply_party_fixes(con) -> None:
                              (d["action_id"], p["name"], int(bool(p.get("is_entity"))), "clean")).rowcount
     con.commit()
     print(f"party fixes: {n} names added")
+
+
+def write_followups(con) -> None:
+    """Other releases in the same case as a confirmed link (same caption, SEC or
+    the same state), for review: later releases often carry the outcome, such
+    as a judgment, a dismissal or a win at trial."""
+    out = REVIEW / "followup_queue.jsonl"
+    decided = load_decisions(con)
+    fam = lambda k: "sec" if k in ("litigation", "admin") else k
+    norm = lambda t: re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
+    by_case: dict[tuple, list] = {}
+    for a in con.execute("SELECT action_id, kind, release_no, date, respondents, url FROM actions"):
+        by_case.setdefault((fam(a["kind"]), norm(a["respondents"])), []).append(a)
+    names = {r[0]: r[1] for r in con.execute("SELECT person_id, name FROM persons")}
+    FETCH_BUDGET["left"] += 300
+    n = 0
+    with out.open("w") as fh:
+        for (pid, aid), d in sorted(decided.items()):
+            if d.get("decision") != "confirmed" or pid not in names:
+                continue
+            base = con.execute("SELECT * FROM actions WHERE action_id=?", (aid,)).fetchone()
+            if not base or len(norm(base["respondents"])) < 5:
+                continue
+            for a in by_case.get((fam(base["kind"]), norm(base["respondents"])), []):
+                if a["action_id"] == aid or (pid, a["action_id"]) in decided:
+                    continue
+                text = release_text(con, a["action_id"], a["url"]) or ""
+                fh.write(json.dumps({"person_id": pid, "person_name": names[pid], "base_action_id": aid,
+                                     "base_date": base["date"], "action_id": a["action_id"], "kind": a["kind"],
+                                     "release_no": a["release_no"], "date": a["date"],
+                                     "respondents": a["respondents"], "url": a["url"],
+                                     "release_start": text[:4000]}) + "\n")
+                n += 1
+    con.commit()
+    print(f"{n} same-case releases for confirmed links, written to {out}")
 
 
 def write_unparsed(con) -> None:

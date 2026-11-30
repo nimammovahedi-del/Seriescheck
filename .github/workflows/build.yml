@@ -93,7 +93,7 @@ jobs:
 
       - name: Publish the review queue to the review-queue branch
         run: |
-          mkdir -p /tmp/q && cp review/queue.jsonl review/actions_text.jsonl review/recipient_queue.jsonl review/unparsed_actions.jsonl dist/stats.json /tmp/q/ && (cp review/audit.json /tmp/q/ || true)
+          mkdir -p /tmp/q && cp review/queue.jsonl review/actions_text.jsonl review/recipient_queue.jsonl review/unparsed_actions.jsonl review/followup_queue.jsonl dist/stats.json /tmp/q/ && (cp review/audit.json /tmp/q/ || true)
           git config user.name "seriescheck-bot"
           git config user.email "actions@users.noreply.github.com"
           git checkout --orphan review-queue

@@ -267,6 +267,12 @@ def _none(v) -> str:
     return "" if v.lower() in ("", "none", "n/a", "na", "0", "-") else v
 
 
+def _crd(v) -> str:
+    """CRD numbers appear both with and without leading zeros (20277, 000020277)."""
+    v = _none(v)
+    return (v.lstrip("0") or v) if v else v
+
+
 def load_recipients(con) -> dict[str, list[dict]]:
     """Sales compensation recipients (brokers and finders) by accession number."""
     out: dict[str, list[dict]] = defaultdict(list)
@@ -278,8 +284,8 @@ def load_recipients(con) -> dict[str, list[dict]]:
         if not name:
             continue
         out[r["accessionnumber"]].append({
-            "name": name, "crd": _none(r["recipientcrdnumber"]), "bd": _none(r["associatedbdname"]),
-            "bd_crd": _none(r["associatedbdcrdnumber"]),
+            "name": name, "crd": _crd(r["recipientcrdnumber"]), "bd": _none(r["associatedbdname"]),
+            "bd_crd": _crd(r["associatedbdcrdnumber"]),
             "place": ", ".join(x for x in (_none(r["city"]), _none(r["stateorcountry"])) if x)})
     return out
 
@@ -359,7 +365,7 @@ def coraisers_block(pid: str, recs: list[dict], by_acc: dict, persons: dict, con
     for o in top:
         q = persons[o]
         name = escape(q["name"])
-        href = f"/p/{escape(q['slug'])}/" if o in with_pages else f"/?q={escape(q['name'])}#top"
+        href = f"/p/{escape(q['slug'])}/" if o in with_pages else f"/?q={quote(q['name'])}#top"
         tag = '<span class="flag">Reviewed enforcement action</span>' if o in confirmed else ""
         cards.append(f'<a class="co{" hot" if o in confirmed else ""}" href="{href}"><b>{name}</b>{tag}'
                      f'<span>{shared[o]} shared filing{"s" if shared[o] != 1 else ""} · {q["n_issuers"]} issuers overall</span></a>')
@@ -486,9 +492,32 @@ def actions_block(acts: list[dict]) -> str:
     return "".join(items)
 
 
+def _case_key(a: dict) -> tuple:
+    """Releases about the same case share their caption (respondents) and family."""
+    fam = "sec" if a["kind"] in ("litigation", "admin") else a["kind"]
+    return fam, re.sub(r"[^a-z0-9]+", " ", (a.get("respondents") or "").lower()).strip()
+
+
+def anchor_action(acts: list[dict]) -> dict | None:
+    """The first reviewed action that counts for "raised after an action".
+    Procedural orders (fund administration, distributions: label type "other") do
+    not count, and neither does any release in a case that ended in the
+    defendant's favour (dismissed, or a win at trial)."""
+    lost = {_case_key(a) for a in acts
+            if (a.get("label") or {}).get("type") == "dismissal_or_win"
+            or (a.get("label") or {}).get("outcome") == "dismissed"}
+    for a in acts:
+        lab = a.get("label") or {}
+        if lab.get("type") == "other" or _case_key(a) in lost:
+            continue
+        return a
+    return None
+
+
 def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, issuer_pages: set[str],
                 co_html: str = "", rec_html: str = "") -> str:
-    first_action = acts[0]["date"] if acts else None
+    anchor = anchor_action(acts)
+    first_action = anchor["date"] if anchor else None
     places = json.loads(p["places"])
     n_after = sum(1 for r in recs if first_action and r["filing_date"] > first_action)
     party_cores = {core_name(n) for a in acts for n, is_ent, _ in split_parties(a["respondents"] or "") if is_ent}
@@ -580,10 +609,10 @@ def after_people(persons: dict, records: dict, confirmed: dict, offering: dict) 
         p = persons.get(pid)
         if not p:
             continue
-        first = acts[0]
+        first = anchor_action(acts)
         raises = []
         for r in sorted(records[pid], key=lambda x: x["filing_date"]):
-            if r["filing_date"] > first["date"]:
+            if first and r["filing_date"] > first["date"]:
                 o = offering.get(r["accessionnumber"], {})
                 raises.append({"filed": r["filing_date"], "issuer": r["issuer"] or "", "cik": r["cik"],
                                "acc": r["accessionnumber"], "sold": _num(o.get("totalamountsold")),
@@ -1046,7 +1075,9 @@ def main() -> None:
         p = persons.get(pid)
         if not p:
             continue
-        first = acts[0]
+        first = anchor_action(acts)
+        if not first:
+            continue
         for r in records[pid]:
             if r["filing_date"] > first["date"]:
                 gap = (datetime.fromisoformat(r["filing_date"]) - datetime.fromisoformat(first["date"])).days / 365.25
