@@ -379,6 +379,9 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .btn-line:hover{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}
 .print-only{display:none}
+.swipe-hint{display:none;font:400 12.5px/1 var(--mono);color:var(--w50);margin:14px 0 0}
+.swipe-hint span{color:var(--blue)}
+@media (max-width:1100px){.swipe-hint{display:block}}
 /* ---------- phones ---------- */
 @media (max-width:640px){
   .pad{padding:72px 0}
@@ -395,6 +398,12 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
   .nav a.link{padding:13px 12px}
   .foot a{line-height:1.3;padding:9px 0}
   .action a.src{display:inline-block;padding:10px 0}
+  .steps{grid-auto-columns:82%}
+  .filters .chk{min-height:44px;white-space:normal;flex:1 1 100%}
+  .filters .chk input{width:20px;height:20px;margin:0}
+  .act{min-height:44px;align-items:center}
+  .table td a{display:inline-block;padding:6px 0}
+  .pcard a{min-height:32px}
   .timeline{width:760px;max-width:none}
   .scroll-x{-webkit-overflow-scrolling:touch;margin-right:-24px;padding-right:24px}
   /* tables become stacked rows, each cell labelled with its column */

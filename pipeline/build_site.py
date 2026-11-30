@@ -738,7 +738,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 </div></section>
 <section class="block"><div class="wrap">
 <form class="filters" data-filters onsubmit="return false">
-  <label class="fsearch"><span class="sr">Search</span><input type="search" name="q" placeholder="Search a person, issuer or city" autocomplete="off"></label>
+  <label class="fsearch"><span class="sr">Search</span><input type="search" name="q" placeholder="Search a person, issuer or city" data-short="Person, issuer or city" autocomplete="off"></label>
   <div class="seg" role="group" aria-label="Action type">
     <button type="button" data-kind="" class="on">All</button><button type="button" data-kind="litigation">Court cases</button><button type="button" data-kind="admin">SEC orders</button><button type="button" data-kind="tx">Texas orders</button><button type="button" data-kind="ca">California orders</button>
   </div>
