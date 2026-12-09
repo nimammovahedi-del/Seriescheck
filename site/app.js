@@ -151,7 +151,9 @@
       const link = [...table.rows[i].querySelectorAll("a[href]")].find((a) => a.href.includes("/Archives/edgar/"));
       r.push(link ? link.href : "");
     });
-    const csv = rows.map((r) => r.map((v) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(",")).join("\n");
+    // A cell starting with = + - @ could run as a formula in a spreadsheet; prefix it with a quote mark.
+    const safe = (v) => (/^[=+@\t\r]/.test(v) || /^-[^\d.]/.test(v) ? "'" + v : v);
+    const csv = rows.map((r) => r.map((v) => { v = safe(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv + "\n"], { type: "text/csv" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: b.dataset.name || "filings.csv" });
     document.body.append(a); a.click(); a.remove();

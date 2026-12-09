@@ -77,6 +77,9 @@ async function run(label, ctxOpts) {
   R.search = {};
   for (const [k, q] of cases) R.search[k] = { q, ...(await typeSearch(p, q)) };
   check(`${label} search finds Mark Cuban`, R.search["famous person"].links.some((h) => h && h.includes("cuban")), R.search["famous person"]);
+  check(`${label} one-word search lists last names`, R.search["single word"].results > 0, R.search["single word"].text);
+  check(`${label} typo still finds Mark Cuban`, R.search["typo"].links.some((h) => h && h.includes("cuban")), R.search["typo"].text);
+  check(`${label} suffix ignored`, R.search["suffix"].results > 0, R.search["suffix"].text);
   check(`${label} search URL updates for sharing`, R.search["famous person"].url.includes("q="), R.search["famous person"].url);
   await shot(p, "search-results");
   // Company tab
@@ -187,6 +190,8 @@ async function run(label, ctxOpts) {
   await p.goto(SITE + "/feed/", { waitUntil: "domcontentloaded" });
   const after = await p.evaluate(() => document.documentElement.dataset.theme || "dark");
   check(`${label} theme toggle persists`, before !== after, { before, after });
+  await p.close();
+  p = await ctx.newPage();
   resp = await p.goto(SITE + "/no-such-page", { waitUntil: "domcontentloaded" });
   check(`${label} 404 status`, resp.status() === 404, resp.status());
   await shot(p, "404");
