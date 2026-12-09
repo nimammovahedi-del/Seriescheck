@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seriescheck: check the raise before you wire</title>
+<meta name="description" content="Search anyone named in an SEC Form D fundraising notice. See their past raises and any SEC or state enforcement action that was reviewed and linked to them.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="canonical" href="https://seriescheck.pages.dev/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Seriescheck">
+<meta property="og:title" content="Seriescheck: check the raise before you wire"><meta property="og:description" content="Search anyone named in an SEC Form D fundraising notice. See their past raises and any SEC action that was reviewed and linked to them.">
+<meta property="og:url" content="https://seriescheck.pages.dev/"><meta property="og:image" content="https://seriescheck.pages.dev/img/og.png?v=2">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://seriescheck.pages.dev/img/og.png?v=2">
+<meta property="og:image:alt" content="Seriescheck: check the raise before you wire.">
+<link rel="alternate" type="application/rss+xml" title="Seriescheck: raised after an enforcement action" href="/feed.xml">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}})()</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/geist-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=c52e7ceca8">
+</head><body>
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="6.47,9.5 16,15 16,26 6.47,20.5" fill="currentColor"/><polygon points="25.53,9.5 16,15 16,26 25.53,20.5" fill="#6a7681"/><polygon points="16,4 25.53,9.5 16,15 6.47,9.5" fill="#1e6ef3"/><path d="M-3.2 0.2 L-0.6 2.8 L3.6 -2.6" transform="matrix(0.8660,0.5,-0.8660,0.5,16,9.5)" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"/></svg><span>Seriescheck</span></a>
+  <a class="link hide-s" href="/#why">Why verify</a>
+  <a class="link hide-s" href="/feed/">After an action</a>
+  <a class="link" href="/method/">Method</a>
+  <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
+    <svg class="sun" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="6.5" y="6.5" width="7" height="7" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2.1 2.1M14.3 14.3l2.1 2.1M3.6 16.4l2.1-2.1M14.3 5.7l2.1-2.1" stroke="currentColor" stroke-width="1.6"/></svg>
+    <svg class="moon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M15.5 12.8A7 7 0 0 1 7.2 4.5 7 7 0 1 0 15.5 12.8Z" fill="currentColor"/></svg>
+  </button>
+  <a class="btn btn-blue" href="/#top">Search</a>
+</nav>
+<main>
+
+<section class="hero" id="top">
+  <canvas data-field aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 class="h-xl" data-lines><span class="line"><span>Check the raise</span></span><span class="line"><span>before you wire.</span></span></h1>
+    <p class="lede">Search anyone named in an SEC Form D fundraising notice. See their past raises, and any SEC or state enforcement action that was reviewed and linked to them.</p>
+    <div class="qmode" role="tablist" aria-label="Search for">
+      <button type="button" role="tab" aria-selected="true" data-mode="person">People</button>
+      <button type="button" role="tab" aria-selected="false" data-mode="co">Companies and funds</button>
+    </div>
+    <form class="search" id="q-form" role="search">
+      <label class="sr" for="q">Full name</label>
+      <input id="q" type="search" placeholder="Full name, for example Jane Doe" data-short="Full name" autocomplete="off">
+      <button class="btn btn-blue" type="submit">Search <span>→</span></button>
+    </form>
+    <p class="hint">695,118 people · 778,966 filings · Jan 2008 to Sep 2026</p>
+    <div id="results" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="problem" id="why">
+  <div class="wrap">
+    <span class="label rv">Why verify</span>
+    <div class="problem-grid">
+      <div class="statement rv d1">
+        <h2 class="h-m">Private raises run on trust. The paperwork doesn't check itself.</h2>
+        <p>Before you wire money into a private round, it helps to know whether the people running it have raised before, and what the public record says happened. Those records exist, but they sit in different places and nothing links them.</p>
+      </div>
+      <div class="points">
+        <div class="point rv"><div><h3>Form D is a notice, not a check.</h3><p>The company files it about itself, usually within 15 days of its first sale. The SEC does not approve the offering.</p></div></div>
+        <div class="point rv d1"><div><h3>Names, but no IDs.</h3><p>Form D lists executives and promoters by name and address only. No identifier connects them to the SEC's own enforcement records.</p></div></div>
+        <div class="point rv d2"><div><h3>The bad actor rule relies on the issuer.</h3><p>Rule 506(d) disqualifies some offerings tied to people with certain past violations, but the company is the one expected to check its own people.</p></div></div>
+        <div class="point rv d3"><div><h3>The history is scattered.</h3><p>31,429 SEC litigation releases and administrative proceedings sit on two separate lists, as web pages and PDFs.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tiles" aria-label="Seriescheck in numbers">
+  <div class="tile" data-reveal><span class="num" data-scramble>778,966</span><span class="cap">Form D filings since Jan 2008</span></div>
+  <div class="tile" data-reveal><span class="num" data-scramble>695,118</span><span class="cap">People named on them</span></div>
+  <div class="tile" data-reveal><span class="num" data-scramble>31,429</span><span class="cap">Enforcement actions checked</span></div>
+  <div class="tile" data-reveal><span class="num" data-scramble>1,325</span><span class="cap">Links that passed two reviews</span></div>
+</section>
+
+<section class="pad" id="how">
+  <div class="wrap">
+    <span class="label rv">How a check works</span>
+    <h2 class="h-l rv d1" style="margin-top:18px">Five steps, rebuilt every week.</h2>
+    <div class="steps">
+      <article class="step rv"><div class="art"><img src="/img/gather.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">01</span><h3>Every Form D, every quarter.</h3><p>We load the SEC's quarterly Form D data: the issuer, the amount, the exemption claimed, and every person named.</p></div></article>
+      <article class="step rv d1"><div class="art"><img src="/img/group.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">02</span><h3>One person, many filings.</h3><p>Filings are grouped only when the name matches and an issuer, a street address, or a city and middle initial match too.</p></div></article>
+      <article class="step rv d2"><div class="art"><img src="/img/match.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">03</span><h3>Checked against enforcement actions.</h3><p>Names are compared with 31,429 SEC litigation releases and administrative proceedings. A name alone never counts.</p></div></article>
+      <article class="step rv d3"><div class="art"><img src="/img/review.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">04</span><h3>Two separate reviews.</h3><p>Each possible link is read against the SEC record twice. Of 3,971 possible links so far, 1,325 passed both.</p></div></article>
+      <article class="step rv d3"><div class="art"><img src="/img/publish.svg" alt="" loading="lazy"></div><div class="txt"><span class="n">05</span><h3>Sourced, dated, correctable.</h3><p>Every page links to the original filings and SEC records, and says why each link was made.</p></div></article>
+    </div>
+    <p class="swipe-hint" aria-hidden="true">Swipe for all five steps <span>→</span></p>
+    <p style="margin-top:28px"><a class="btn btn-white" href="/method/">Read the method <span>→</span></a></p>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<section class="pad" id="data">
+  <div class="wrap">
+    <span class="label rv">The data</span>
+    <h2 class="h-l rv d1" style="margin-top:18px">19 years of private raises.</h2>
+    <div class="chart-grid">
+      <div class="panel rv" data-reveal>
+        <h3>Form D filings per quarter</h3>
+        <p class="sub">Jan 2008 to Sep 2026 · new notices and amendments</p>
+        <div class="bars"><div style="height:0.0%;transition-delay:0ms" data-t="Q1 2008: 1"></div><div style="height:0.0%;transition-delay:8ms" data-t="Q2 2008: 1"></div><div style="height:0.2%;transition-delay:16ms" data-t="Q3 2008: 31"></div><div style="height:2.2%;transition-delay:24ms" data-t="Q4 2008: 409"></div><div style="height:22.2%;transition-delay:32ms" data-t="Q1 2009: 4,113"></div><div style="height:28.3%;transition-delay:40ms" data-t="Q2 2009: 5,254"></div><div style="height:31.0%;transition-delay:48ms" data-t="Q3 2009: 5,756"></div><div style="height:30.8%;transition-delay:56ms" data-t="Q4 2009: 5,720"></div><div style="height:56.7%;transition-delay:64ms" data-t="Q1 2010: 10,524"></div><div style="height:34.8%;transition-delay:72ms" data-t="Q2 2010: 6,449"></div><div style="height:32.9%;transition-delay:80ms" data-t="Q3 2010: 6,100"></div><div style="height:34.3%;transition-delay:88ms" data-t="Q4 2010: 6,374"></div><div style="height:56.6%;transition-delay:96ms" data-t="Q1 2011: 10,510"></div><div style="height:37.1%;transition-delay:104ms" data-t="Q2 2011: 6,892"></div><div style="height:36.1%;transition-delay:112ms" data-t="Q3 2011: 6,708"></div><div style="height:35.6%;transition-delay:120ms" data-t="Q4 2011: 6,601"></div><div style="height:56.6%;transition-delay:128ms" data-t="Q1 2012: 10,503"></div><div style="height:40.5%;transition-delay:136ms" data-t="Q2 2012: 7,510"></div><div style="height:35.6%;transition-delay:144ms" data-t="Q3 2012: 6,610"></div><div style="height:36.9%;transition-delay:152ms" data-t="Q4 2012: 6,847"></div><div style="height:57.4%;transition-delay:160ms" data-t="Q1 2013: 10,653"></div><div style="height:41.5%;transition-delay:168ms" data-t="Q2 2013: 7,700"></div><div style="height:41.6%;transition-delay:176ms" data-t="Q3 2013: 7,721"></div><div style="height:44.8%;transition-delay:184ms" data-t="Q4 2013: 8,309"></div><div style="height:60.7%;transition-delay:192ms" data-t="Q1 2014: 11,259"></div><div style="height:48.3%;transition-delay:200ms" data-t="Q2 2014: 8,971"></div><div style="height:46.8%;transition-delay:208ms" data-t="Q3 2014: 8,680"></div><div style="height:48.9%;transition-delay:216ms" data-t="Q4 2014: 9,074"></div><div style="height:61.6%;transition-delay:224ms" data-t="Q1 2015: 11,436"></div><div style="height:50.5%;transition-delay:232ms" data-t="Q2 2015: 9,371"></div><div style="height:48.7%;transition-delay:240ms" data-t="Q3 2015: 9,036"></div><div style="height:49.2%;transition-delay:248ms" data-t="Q4 2015: 9,123"></div><div style="height:63.4%;transition-delay:256ms" data-t="Q1 2016: 11,764"></div><div style="height:51.9%;transition-delay:264ms" data-t="Q2 2016: 9,625"></div><div style="height:48.9%;transition-delay:272ms" data-t="Q3 2016: 9,084"></div><div style="height:50.2%;transition-delay:280ms" data-t="Q4 2016: 9,313"></div><div style="height:65.0%;transition-delay:288ms" data-t="Q1 2017: 12,065"></div><div style="height:55.3%;transition-delay:296ms" data-t="Q2 2017: 10,269"></div><div style="height:52.1%;transition-delay:304ms" data-t="Q3 2017: 9,667"></div><div style="height:53.6%;transition-delay:312ms" data-t="Q4 2017: 9,940"></div><div style="height:67.6%;transition-delay:320ms" data-t="Q1 2018: 12,542"></div><div style="height:58.9%;transition-delay:328ms" data-t="Q2 2018: 10,928"></div><div style="height:56.3%;transition-delay:336ms" data-t="Q3 2018: 10,446"></div><div style="height:58.0%;transition-delay:344ms" data-t="Q4 2018: 10,769"></div><div style="height:66.0%;transition-delay:352ms" data-t="Q1 2019: 12,242"></div><div style="height:62.9%;transition-delay:360ms" data-t="Q2 2019: 11,679"></div><div style="height:58.8%;transition-delay:368ms" data-t="Q3 2019: 10,906"></div><div style="height:59.1%;transition-delay:376ms" data-t="Q4 2019: 10,977"></div><div style="height:68.5%;transition-delay:384ms" data-t="Q1 2020: 12,703"></div><div style="height:55.0%;transition-delay:392ms" data-t="Q2 2020: 10,202"></div><div style="height:58.5%;transition-delay:400ms" data-t="Q3 2020: 10,856"></div><div style="height:66.4%;transition-delay:408ms" data-t="Q4 2020: 12,328"></div><div style="height:80.2%;transition-delay:416ms" data-t="Q1 2021: 14,880"></div><div style="height:81.4%;transition-delay:424ms" data-t="Q2 2021: 15,115"></div><div style="height:80.0%;transition-delay:432ms" data-t="Q3 2021: 14,843"></div><div style="height:89.4%;transition-delay:440ms" data-t="Q4 2021: 16,583"></div><div style="height:100.0%;transition-delay:448ms" data-t="Q1 2022: 18,558"></div><div style="height:86.9%;transition-delay:456ms" data-t="Q2 2022: 16,124"></div><div style="height:76.4%;transition-delay:464ms" data-t="Q3 2022: 14,187"></div><div style="height:73.1%;transition-delay:472ms" data-t="Q4 2022: 13,571"></div><div style="height:76.7%;transition-delay:480ms" data-t="Q1 2023: 14,227"></div><div style="height:74.3%;transition-delay:488ms" data-t="Q2 2023: 13,783"></div><div style="height:68.3%;transition-delay:496ms" data-t="Q3 2023: 12,678"></div><div style="height:66.2%;transition-delay:504ms" data-t="Q4 2023: 12,281"></div><div style="height:76.6%;transition-delay:512ms" data-t="Q1 2024: 14,208"></div><div style="height:73.8%;transition-delay:520ms" data-t="Q2 2024: 13,699"></div><div style="height:71.2%;transition-delay:528ms" data-t="Q3 2024: 13,222"></div><div style="height:73.3%;transition-delay:536ms" data-t="Q4 2024: 13,611"></div><div style="height:79.5%;transition-delay:544ms" data-t="Q1 2025: 14,757"></div><div style="height:70.8%;transition-delay:552ms" data-t="Q2 2025: 13,146"></div><div style="height:75.3%;transition-delay:560ms" data-t="Q3 2025: 13,979"></div><div style="height:78.9%;transition-delay:568ms" data-t="Q4 2025: 14,637"></div><div style="height:84.8%;transition-delay:576ms" data-t="Q1 2026: 15,734"></div><div style="height:89.7%;transition-delay:584ms" data-t="Q2 2026: 16,640"></div><div style="height:86.0%;transition-delay:592ms" data-t="Q3 2026: 15,952"></div></div>
+        <div class="axis"><span>2008</span><span>2017</span><span>2026</span></div>
+      </div>
+      <div class="panel rv d1" data-reveal>
+        <h3>From name match to published link</h3>
+        <p class="sub">Most name matches are different people. That is why every link is reviewed.</p>
+        <div class="funnel"><div class="row"><span>Name matches</span><b>26,147</b><div class="bar"><i class="fill" style="width:100.0%;transition-delay:0ms"></i></div></div><div class="row"><span>Flagged with more evidence</span><b>3,971</b><div class="bar"><i class="fill" style="width:39.0%;transition-delay:150ms"></i></div></div><div class="row"><span>Passed the first review</span><b>1,657</b><div class="bar"><i class="fill" style="width:25.2%;transition-delay:300ms"></i></div></div><div class="row"><span>Passed both reviews</span><b>1,325</b><div class="bar"><i class="fill" style="width:22.5%;transition-delay:450ms"></i></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pad" style="padding-top:0" id="who">
+  <div class="wrap">
+    <span class="label rv">Who it's for</span>
+    <div class="cards">
+      <div class="card2 rv">
+        <div class="top"><h2 class="h-m">Investors</h2><img src="/img/person.svg" alt="" width="150"></div>
+        <div class="item">Search a founder or fund manager before you sign.</div>
+        <div class="item">See every raise they've been named on, with amounts and exemptions.</div>
+        <div class="item">See reviewed enforcement actions, with the reason for each link.</div>
+        <div class="btn-bar"><a class="btn btn-blue" href="#top">Search a name</a><a class="btn btn-blue arrow" href="#top" aria-label="Search a name">→</a></div>
+      </div>
+      <div class="card2 rv d1">
+        <div class="top"><h2 class="h-m">Reporters and lawyers</h2><img src="/img/record.svg" alt="" width="150"></div>
+        <div class="item">Start from a person, an issuer, or a recent filing.</div>
+        <div class="item">Every claim links to the SEC's own record.</div>
+        <div class="item">Rebuilt every week from the SEC's files.</div>
+        <div class="btn-bar"><a class="btn btn-blue" href="/feed/">See raises after an enforcement action</a><a class="btn btn-blue arrow" href="/feed/" aria-label="See raises after an enforcement action">→</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cream pad" id="after">
+  <div class="wrap">
+    <span class="label rv">Raised after an enforcement action</span>
+    <h2 class="h-l rv d1" style="margin:18px 0 12px">Raised again.</h2>
+    <p class="lede rv d2">Form D filings dated after a reviewed enforcement action that names the same person. A filing after an action is not by itself improper; the method page explains why.</p>
+    <div class="scroll-x rv" style="margin-top:36px">
+      <table class="table"><thead><tr><th>Filed</th><th>Person</th><th>Issuer</th><th>Action</th><th>Years later</th></tr></thead>
+      <tbody><tr><td class='num'>2026-09-28</td><td><a href='/p/michael-s-collins-09349d/'>Michael S. Collins</a></td><td>AVSF - Blue Energy 2026, LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2022/ia-5975.pdf' rel='noopener'>IA-5975</a> · 2022-03-04</td><td class='num'>4.6</td></tr><tr><td class='num'>2026-09-28</td><td><a href='/p/michael-s-collins-09349d/'>Michael S. Collins</a></td><td>AVSF - Molten Salt 2026, LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2022/ia-5975.pdf' rel='noopener'>IA-5975</a> · 2022-03-04</td><td class='num'>4.6</td></tr><tr><td class='num'>2026-09-28</td><td><a href='/p/michael-s-collins-09349d/'>Michael S. Collins</a></td><td>AVSF - Apollo Atomics 2026, LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2022/ia-5975.pdf' rel='noopener'>IA-5975</a> · 2022-03-04</td><td class='num'>4.6</td></tr><tr><td class='num'>2026-09-28</td><td><a href='/p/michael-s-collins-09349d/'>Michael S. Collins</a></td><td>AVSF - SkyVault 2026, LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2022/ia-5975.pdf' rel='noopener'>IA-5975</a> · 2022-03-04</td><td class='num'>4.6</td></tr><tr><td class='num'>2026-09-28</td><td><a href='/p/derek-l-copeland-15e0ab/'>Derek L. Copeland</a></td><td>SGP - RSTRS Davidson, LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2026/34-105889.pdf' rel='noopener'>34-105889, IA-6978</a> · 2026-07-13</td><td class='num'>0.2</td></tr><tr><td class='num'>2026-09-25</td><td><a href='/p/michael-s-collins-09349d/'>Michael S. Collins</a></td><td>AVSF - Aalo 2026B, LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2022/ia-5975.pdf' rel='noopener'>IA-5975</a> · 2022-03-04</td><td class='num'>4.6</td></tr><tr><td class='num'>2026-09-25</td><td><a href='/p/said-n-haidar-d0c9df/'>Said N. Haidar</a></td><td>HAIDAR JUPITER INTERNATIONAL LTD.</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2007/33-8820.pdf' rel='noopener'>33-8820, IA-2617, IC-27883</a> · 2007-07-06</td><td class='num'>19.2</td></tr><tr><td class='num'>2026-09-25</td><td><a href='/p/said-n-haidar-d0c9df/'>Said N. Haidar</a></td><td>HAIDAR JUPITER FUND LLC</td><td class='num'><a href='https://www.sec.gov/files/litigation/admin/2007/33-8820.pdf' rel='noopener'>33-8820, IA-2617, IC-27883</a> · 2007-07-06</td><td class='num'>19.2</td></tr></tbody></table>
+    </div>
+    <p style="margin-top:28px"><a class="btn btn-black" href="/feed/">See the full list <span>→</span></a></p>
+  </div>
+</section>
+
+<section class="closing">
+  <canvas data-bars aria-hidden="true"></canvas>
+  <div class="wrap">
+    <span class="label">Before you wire</span>
+    <h2 class="h-l">Look them up first.</h2>
+    <p class="lede" style="margin:0 auto 30px">It takes a few seconds, and every answer comes with its source.</p>
+    <a class="btn btn-blue" href="#top">Search a name <span>→</span></a>
+    <a class="btn btn-white" href="/method/">How it works</a>
+  </div>
+</section>
+
+</main>
+<footer>
+  <div class="wrap foot">
+    <div><p>Seriescheck links people named in SEC Form D fundraising notices to public SEC enforcement
+    records. A link is shown only after two reviews of the evidence, and it describes records, not conduct.
+    Most companies that raise money and fail do so for ordinary reasons. Seriescheck is independent and
+    not affiliated with the SEC.</p></div>
+    <div><h4>Product</h4><a href="/#top">Search</a><a href="/feed/">After an action</a><a href="/method/">Method</a></div>
+    <div><h4>Sources</h4><a href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets">Form D data sets</a>
+      <a href="https://www.sec.gov/enforcement-litigation/litigation-releases">Litigation releases</a>
+      <a href="https://www.sec.gov/enforcement-litigation/administrative-proceedings">Administrative proceedings</a></div>
+    <div><h4>About</h4><a href="/method/#corrections">Corrections</a><a href="/method/">How matching works</a><a href="mailto:contactunvault@gmail.com">contactunvault@gmail.com</a></div>
+  </div>
+  <div class="wordmark" aria-hidden="true">Seriescheck</div>
+</footer>
+<script src="/search.js?v=c52e7ceca8" defer></script>
+<script src="/app.js?v=c52e7ceca8" defer></script>
+</body></html>
