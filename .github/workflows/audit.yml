@@ -1,0 +1,55 @@
+name: Audit site
+
+# Audits the latest built site (links, sitemap, RSS, CSVs, search replayed
+# against real names) and the live site in a browser (search, filters, pages,
+# theme, 404, accessibility). Saves the report to the audit branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: https://seriescheck.pages.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Find the latest successful build
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Audit the built files
+        run: python tools/site_audit.py dist audit/static.json
+      - name: Browser checks on the live site
+        run: |
+          npm i --no-save --silent playwright@1 axe-core@4
+          npx playwright install --with-deps chromium >/dev/null
+          node tools/e2e.js "$SITE" audit || true
+      - name: Save report
+        run: |
+          git config user.name "seriescheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan audit
+          git rm -rq --cached .
+          git add -f audit
+          git commit -qm "Audit $(date -u +%FT%TZ)"
+          git push -f origin audit
