@@ -1,0 +1,340 @@
+{
+ "problems": {
+  "text_contains_}}": [
+   "/404.html",
+   "/index.html",
+   "/method/index.html",
+   "/feed/index.html",
+   "/p/gerald-a-beeson-3a3061/index.html",
+   "/p/kevin-solomon-7b1a31/index.html",
+   "/p/jeffrey-dickson-355f0a/index.html",
+   "/p/sean-ivery-9e2c4b/index.html",
+   "/p/nazar-massouh-2b2fc4/index.html",
+   "/p/mudit-dawar-b9a4e2/index.html",
+   "/p/jay-park-59ff4f/index.html",
+   "/p/laurence-l-gottlieb-059c38/index.html",
+   "/p/michael-s-solomon-b1f2cd/index.html",
+   "/p/webb-m-sowden-70d63f/index.html",
+   "/p/robert-t-nelsen-ec3699/index.html",
+   "/p/brian-s-block-743d48/index.html",
+   "/p/daniel-j-epstein-4ead99/index.html",
+   "/p/timothy-collier-79357e/index.html",
+   "/p/heather-k-goodman-46fa02/index.html",
+   "/p/daniel-j-doyle-77d369/index.html",
+   "/p/jerry-swank-12b917/index.html",
+   "/p/mark-weinberg-9c95e5/index.html",
+   "/p/ralph-g-woodford-0a851d/index.html",
+   "/p/adam-farstrup-a188f2/index.html",
+   "/p/heather-r-bonner-a99f27/index.html",
+   "/p/frederick-w-eubank-ii-6dfc19/index.html",
+   "/p/patrick-w-gorman-ec6950/index.html",
+   "/p/brian-j-carney-6a5caa/index.html",
+   "/p/christine-k-cochet-00369b/index.html",
+   "/p/steven-a-tananbaum-263776/index.html",
+   "/p/christopher-a-faricelli-32ec1a/index.html",
+   "/p/belden-h-brown-98d9ba/index.html",
+   "/p/matthew-roberts-5acc64/index.html",
+   "/p/mikael-j-levey-0b32ce/index.html",
+   "/p/michael-m-epstein-7b54d7/index.html",
+   "/p/jun-r-sakumoto-a8b97e/index.html",
+   "/p/roy-c-bade-827e25/index.html",
+   "/p/david-a-king-8c657b/index.html",
+   "/p/henning-g-bruder-ca01b9/index.html",
+   "/p/cris-z-wong-117b20/index.html"
+  ],
+  "absolute_self_link": [
+   "/index.html -> https://seriescheck.pages.dev/",
+   "/method/index.html -> https://seriescheck.pages.dev/method/",
+   "/feed/index.html -> https://seriescheck.pages.dev/feed/",
+   "/p/gerald-a-beeson-3a3061/index.html -> https://seriescheck.pages.dev/p/gerald-a-beeson-3a3061/",
+   "/p/kevin-solomon-7b1a31/index.html -> https://seriescheck.pages.dev/p/kevin-solomon-7b1a31/",
+   "/p/jeffrey-dickson-355f0a/index.html -> https://seriescheck.pages.dev/p/jeffrey-dickson-355f0a/",
+   "/p/sean-ivery-9e2c4b/index.html -> https://seriescheck.pages.dev/p/sean-ivery-9e2c4b/",
+   "/p/nazar-massouh-2b2fc4/index.html -> https://seriescheck.pages.dev/p/nazar-massouh-2b2fc4/",
+   "/p/mudit-dawar-b9a4e2/index.html -> https://seriescheck.pages.dev/p/mudit-dawar-b9a4e2/",
+   "/p/jay-park-59ff4f/index.html -> https://seriescheck.pages.dev/p/jay-park-59ff4f/",
+   "/p/laurence-l-gottlieb-059c38/index.html -> https://seriescheck.pages.dev/p/laurence-l-gottlieb-059c38/",
+   "/p/michael-s-solomon-b1f2cd/index.html -> https://seriescheck.pages.dev/p/michael-s-solomon-b1f2cd/",
+   "/p/webb-m-sowden-70d63f/index.html -> https://seriescheck.pages.dev/p/webb-m-sowden-70d63f/",
+   "/p/robert-t-nelsen-ec3699/index.html -> https://seriescheck.pages.dev/p/robert-t-nelsen-ec3699/",
+   "/p/brian-s-block-743d48/index.html -> https://seriescheck.pages.dev/p/brian-s-block-743d48/",
+   "/p/daniel-j-epstein-4ead99/index.html -> https://seriescheck.pages.dev/p/daniel-j-epstein-4ead99/",
+   "/p/timothy-collier-79357e/index.html -> https://seriescheck.pages.dev/p/timothy-collier-79357e/",
+   "/p/heather-k-goodman-46fa02/index.html -> https://seriescheck.pages.dev/p/heather-k-goodman-46fa02/",
+   "/p/daniel-j-doyle-77d369/index.html -> https://seriescheck.pages.dev/p/daniel-j-doyle-77d369/",
+   "/p/jerry-swank-12b917/index.html -> https://seriescheck.pages.dev/p/jerry-swank-12b917/",
+   "/p/mark-weinberg-9c95e5/index.html -> https://seriescheck.pages.dev/p/mark-weinberg-9c95e5/",
+   "/p/ralph-g-woodford-0a851d/index.html -> https://seriescheck.pages.dev/p/ralph-g-woodford-0a851d/",
+   "/p/adam-farstrup-a188f2/index.html -> https://seriescheck.pages.dev/p/adam-farstrup-a188f2/",
+   "/p/heather-r-bonner-a99f27/index.html -> https://seriescheck.pages.dev/p/heather-r-bonner-a99f27/",
+   "/p/frederick-w-eubank-ii-6dfc19/index.html -> https://seriescheck.pages.dev/p/frederick-w-eubank-ii-6dfc19/",
+   "/p/patrick-w-gorman-ec6950/index.html -> https://seriescheck.pages.dev/p/patrick-w-gorman-ec6950/",
+   "/p/brian-j-carney-6a5caa/index.html -> https://seriescheck.pages.dev/p/brian-j-carney-6a5caa/",
+   "/p/christine-k-cochet-00369b/index.html -> https://seriescheck.pages.dev/p/christine-k-cochet-00369b/",
+   "/p/steven-a-tananbaum-263776/index.html -> https://seriescheck.pages.dev/p/steven-a-tananbaum-263776/",
+   "/p/christopher-a-faricelli-32ec1a/index.html -> https://seriescheck.pages.dev/p/christopher-a-faricelli-32ec1a/",
+   "/p/belden-h-brown-98d9ba/index.html -> https://seriescheck.pages.dev/p/belden-h-brown-98d9ba/",
+   "/p/matthew-roberts-5acc64/index.html -> https://seriescheck.pages.dev/p/matthew-roberts-5acc64/",
+   "/p/mikael-j-levey-0b32ce/index.html -> https://seriescheck.pages.dev/p/mikael-j-levey-0b32ce/",
+   "/p/michael-m-epstein-7b54d7/index.html -> https://seriescheck.pages.dev/p/michael-m-epstein-7b54d7/",
+   "/p/jun-r-sakumoto-a8b97e/index.html -> https://seriescheck.pages.dev/p/jun-r-sakumoto-a8b97e/",
+   "/p/roy-c-bade-827e25/index.html -> https://seriescheck.pages.dev/p/roy-c-bade-827e25/",
+   "/p/david-a-king-8c657b/index.html -> https://seriescheck.pages.dev/p/david-a-king-8c657b/",
+   "/p/henning-g-bruder-ca01b9/index.html -> https://seriescheck.pages.dev/p/henning-g-bruder-ca01b9/",
+   "/p/cris-z-wong-117b20/index.html -> https://seriescheck.pages.dev/p/cris-z-wong-117b20/",
+   "/p/erin-m-rosenthal-910caf/index.html -> https://seriescheck.pages.dev/p/erin-m-rosenthal-910caf/"
+  ],
+  "text_contains_None": [
+   "/p/gerald-a-beeson-3a3061/index.html",
+   "/p/mudit-dawar-b9a4e2/index.html",
+   "/p/michael-s-solomon-b1f2cd/index.html",
+   "/p/heather-k-goodman-46fa02/index.html",
+   "/p/daniel-j-doyle-77d369/index.html",
+   "/p/ralph-g-woodford-0a851d/index.html",
+   "/p/brian-j-carney-6a5caa/index.html",
+   "/p/mikael-j-levey-0b32ce/index.html",
+   "/p/henning-g-bruder-ca01b9/index.html",
+   "/p/ian-ippolito-9ce698/index.html",
+   "/p/rudolph-k-kluiber-1fdad7/index.html",
+   "/p/joseph-mangiapane-jr-7c776d/index.html",
+   "/p/david-m-sultan-3942b9/index.html",
+   "/p/chen-jin-013e46/index.html",
+   "/p/alexander-felix-528e4f/index.html",
+   "/p/theo-j-robins-4b5b38/index.html",
+   "/p/eric-m-siegal-374906/index.html",
+   "/p/joseph-j-ruma-d577fe/index.html",
+   "/p/jeffrey-lee-9631ed/index.html",
+   "/p/robert-m-gaan-2e7878/index.html",
+   "/p/james-m-hudgins-c3835e/index.html",
+   "/p/david-m-stiepleman-a46299/index.html",
+   "/p/janet-lepage-4169dc/index.html",
+   "/p/saul-a-cardenas-8a2a14/index.html",
+   "/p/daniel-m-levin-de5a6f/index.html",
+   "/p/joshua-l-hile-52d8df/index.html",
+   "/p/michael-s-christians-263375/index.html",
+   "/p/richard-b-chilton-117ba7/index.html",
+   "/p/john-j-wiechmann-2692cb/index.html",
+   "/p/douglas-h-le-bon-2524e7/index.html",
+   "/p/joseph-h-james-11305d/index.html",
+   "/p/matthew-i-quigley-f2fd1b/index.html",
+   "/p/gerald-sheff-88c5fd/index.html",
+   "/p/andrew-weatherford-aa722e/index.html",
+   "/p/matthew-ornstein-f4371a/index.html",
+   "/p/stephen-shafer-a63ea8/index.html",
+   "/p/eric-g-mandelblatt-afa6c4/index.html",
+   "/p/aleta-a-plummer-06cf32/index.html",
+   "/p/gaurav-kapadia-6f7d55/index.html",
+   "/p/steven-a-sansom-471232/index.html"
+  ],
+  "search_miss_first_last": [
+   "Curtis R. Boisfontaine Jr (query 'CURTIS JR')",
+   "Bartlett J. Mccartin Iii (query 'BARTLETT III')",
+   "David A. Bristol, Jr. (query 'DAVID JR')",
+   "Thomas J. Barrack, Jr. (query 'THOMAS JR')",
+   "Arthur R. Rule, Iv (query 'ARTHUR IV')",
+   "William R. Benz Ii (query 'WILLIAM II')",
+   "Robert A. Indeglia, Jr. (query 'ROBERT JR')",
+   "W. E. Mcmahan, Jr. (query 'W JR')",
+   "J. K. Kenny Jr. (query 'J JR')",
+   "William H. Walton Iii (query 'WILLIAM III')",
+   "Eugene P. Conese, Jr. (query 'EUGENE JR')",
+   "William H. Stimpson, Ii (query 'WILLIAM II')",
+   "Dewitt T. Hicks Iii (query 'DEWITT III')",
+   "J. D. Mclemore, Jr. (query 'J JR')",
+   "Gardiner W. Garrard Iii (query 'GARDINER III')",
+   "James O. Futterknecht, Jr. (query 'JAMES JR')",
+   "Theodore B. Luse, Ii (query 'THEODORE II')",
+   "D. K. Mcallaster, Jr. (query 'D JR')",
+   "Robert Delaney, Jr. (query 'ROBERT JR')",
+   "Howard E. Sullivan Iii (query 'HOWARD III')",
+   "Kenneth C. Wallace Iii (query 'KENNETH III')",
+   "Frank Friedler Iii (query 'FRANK III')",
+   "Earl G. Winebrenner, Iii (query 'EARL III')",
+   "Wiley A. Tucker, Iii (query 'WILEY III')",
+   "A. C. Cade, Iv (query 'A IV')",
+   "Walter R. Muller Iii (query 'WALTER III')",
+   "J. K. Morrow Ii (query 'J II')",
+   "J. D. Rippeto, Jr. (query 'J JR')",
+   "George D. Dillard, Jr. (query 'GEORGE JR')",
+   "T. R. Litton Jr. (query 'T JR')",
+   "James L. Logue Iii (query 'JAMES III')",
+   "Richard R. Hough Iii (query 'RICHARD III')",
+   "William A. Rack, Jr. (query 'WILLIAM JR')",
+   "Samuel W. Bartholomew, Iii (query 'SAMUEL III')",
+   "Joseph B. Alala, Iii (query 'JOSEPH III')",
+   "Thomas A. Burger, Jr. (query 'THOMAS JR')",
+   "James W. Traweek, Jr. (query 'JAMES JR')",
+   "Henry Graham Ii (query 'HENRY II')",
+   "Wilfred N. Cooper Jr. (query 'WILFRED JR')"
+  ],
+  "search_miss_suffix": [
+   "Robert C. Brewster, Jr.",
+   "Heath P. Dixon Jr.",
+   "Bayard C. Kraft, Iii",
+   "Terry J. Dunlap, Jr.",
+   "Joseph P. Marchetti, Jr.",
+   "Atlee R. Johnson, Iii",
+   "Rudolph L. August, Jr.",
+   "Stephen T. Ponas, Md",
+   "Ted A. Bertuca, Jr.",
+   "Norman S. Harrower, Iii",
+   "Dan M. Thomason, Jr.",
+   "Eugene J. Truschel Iii",
+   "John W. Crites, Ii",
+   "Peter A. Morse, Sr.",
+   "Richard W. Wiltshire, Iii",
+   "William B. Asher, Jr.",
+   "Steven R. Berryman, Jr.",
+   "Harry E. Dean, Iii",
+   "Edward Myrick, Jr.",
+   "Herrick K. Lidstone, Jr.",
+   "Hugh B. Sanderford, Jr.",
+   "Charles B. West, Iii",
+   "John D. Holloway, Jr.",
+   "Victor Pascucci Iii",
+   "William D. Smith Jr.",
+   "James J. Cunningham Jr",
+   "Mayo S. Stuntz, Jr.",
+   "Frank H. Briggs, Iii",
+   "Frank D. Mendicino, Iii",
+   "Norman K. Carter Iii",
+   "Charles S. Harris Iv",
+   "William L. Ham, Jr.",
+   "Gary D. Reaves Ii",
+   "Campbell B. Lanier Iii",
+   "John W. Geary Iii",
+   "Edward Y. Albert Jr",
+   "Turner R. Nashe, Jr.",
+   "Jerry Ikerd, Jr.",
+   "W. R. Lovett Ii",
+   "Jennifer Schneider Md"
+  ]
+ },
+ "stats": {
+  "files": 18990,
+  "bytes": 757423170,
+  "file_cap_headroom": 1010,
+  "largest": [
+   [
+    "p/richard-l-thoms-84902b/index.html",
+    4738215
+   ],
+   [
+    "p/jeremy-a-neilson-aa0c56/index.html",
+    4450715
+   ],
+   [
+    "sitemap.xml",
+    1902221
+   ],
+   [
+    "p/brett-sagan-6f59cf/index.html",
+    1859825
+   ],
+   [
+    "p/taylor-hughes-9ebc81/index.html",
+    804143
+   ],
+   [
+    "p/william-m-clark-435327/index.html",
+    803705
+   ],
+   [
+    "p/helen-a-crowley-9296cc/index.html",
+    779879
+   ],
+   [
+    "p/kent-a-clark-2040e2/index.html",
+    764975
+   ]
+  ],
+  "html_pages": 18627,
+  "duplicate_titles": [
+   [
+    "Digi Outdoor Media Inc. | Seriescheck",
+    2
+   ],
+   [
+    "AgEagle Aerial Systems Inc. | Seriescheck",
+    2
+   ]
+  ],
+  "heaviest_pages": [
+   [
+    4738215,
+    "p/richard-l-thoms-84902b/index.html"
+   ],
+   [
+    4450715,
+    "p/jeremy-a-neilson-aa0c56/index.html"
+   ],
+   [
+    1859825,
+    "p/brett-sagan-6f59cf/index.html"
+   ],
+   [
+    804143,
+    "p/taylor-hughes-9ebc81/index.html"
+   ],
+   [
+    803705,
+    "p/william-m-clark-435327/index.html"
+   ],
+   [
+    779879,
+    "p/helen-a-crowley-9296cc/index.html"
+   ],
+   [
+    764975,
+    "p/kent-a-clark-2040e2/index.html"
+   ],
+   [
+    723989,
+    "p/philip-s-haslett-c95b32/index.html"
+   ]
+  ],
+  "sitemap_urls": 18626,
+  "pages_not_in_sitemap": 0,
+  "rss_items": 60,
+  "csv:raised-after-an-action.csv": 167,
+  "csv:reviewed-links.csv": 1325,
+  "people_shards": 232,
+  "people_in_search": 695118,
+  "people_shard_bytes_max": 390058,
+  "people_shard_bytes_avg": 367662,
+  "search_tested_people_with_pages": 1500,
+  "search_miss_first_last": 39,
+  "search_beyond_40": 0,
+  "search_random_people_tested": 3000,
+  "search_random_misses": {
+   "suffix": 45
+  },
+  "nickname_queries": [
+   2887,
+   807
+  ],
+  "typo_queries": [
+   353,
+   0
+  ],
+  "company_shards": 96,
+  "companies_in_search": 380687,
+  "company_full_name_misses": 0,
+  "company_second_word_queries_missing": 300,
+  "issuer_pages": 4623,
+  "person_pages": 14000,
+  "flagged_people_without_page": 0,
+  "link_counts": {
+   "internal_links": 679139,
+   "external_links": 1027004,
+   "query_links": 80399
+  }
+ },
+ "problem_counts": {
+  "text_contains_}}": 18627,
+  "absolute_self_link": 18626,
+  "text_contains_None": 5315,
+  "search_miss_first_last": 39,
+  "search_miss_suffix": 45
+ }
+}
