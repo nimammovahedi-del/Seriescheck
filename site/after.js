@@ -37,10 +37,21 @@
     sorted.forEach((c) => box.appendChild(c));
     count.textContent = shown === 1 ? "1 person" : `${shown} people`;
     none.hidden = shown > 0;
+    // Keep the filters in the address so a filtered view can be shared or bookmarked.
+    const u = new URL(location.href);
+    const set = (k, v) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
+    set("q", val("q").trim()); set("kind", kind); set("year", year); set("min", min ? String(min) : "");
+    set("r506", r506 ? "1" : ""); set("sort", sort === "latest" ? "" : sort);
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
   }
   form.addEventListener("input", apply);
   form.addEventListener("change", apply);
-  const q = new URLSearchParams(location.search).get("q");
-  if (q) { form.elements.q.value = q; }
+  const params = new URLSearchParams(location.search);
+  const pick = (name, v) => { const el = form.elements[name]; if (el && v != null && [...(el.options || [])].some((o) => o.value === v)) el.value = v; };
+  if (params.get("q")) form.elements.q.value = params.get("q");
+  pick("year", params.get("year")); pick("min", params.get("min")); pick("sort", params.get("sort"));
+  if (params.get("r506") === "1" && form.elements.r506) form.elements.r506.checked = true;
+  const k = params.get("kind");
+  if (k) form.querySelectorAll(".seg button").forEach((x) => { if (x.dataset.kind === k) { kind = k; } x.classList.toggle("on", x.dataset.kind === kind); });
   apply();
 })();

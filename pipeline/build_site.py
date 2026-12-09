@@ -177,6 +177,8 @@ NAV = f"""<nav class="nav" aria-label="Main">
   <a class="btn btn-blue" href="/#top">Search</a>
 </nav>"""
 
+CONTACT = "contactunvault@gmail.com"  # public corrections address (Nima, 2026-12-08)
+
 FOOTER = f"""<footer>
   <div class="wrap foot">
     <div><p>{SITE_NAME} links people named in SEC Form D fundraising notices to public SEC enforcement
@@ -187,7 +189,7 @@ FOOTER = f"""<footer>
     <div><h4>Sources</h4><a href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets">Form D data sets</a>
       <a href="https://www.sec.gov/enforcement-litigation/litigation-releases">Litigation releases</a>
       <a href="https://www.sec.gov/enforcement-litigation/administrative-proceedings">Administrative proceedings</a></div>
-    <div><h4>About</h4><a href="/method/#corrections">Corrections</a><a href="/method/">How matching works</a></div>
+    <div><h4>About</h4><a href="/method/#corrections">Corrections</a><a href="/method/">How matching works</a><a href="mailto:{CONTACT}">{CONTACT}</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">{SITE_NAME}</div>
 </footer>"""
@@ -447,7 +449,7 @@ def graph_svg(name: str, recs: list[dict], linked_issuers: set[str], issuer_page
     parts.append(f'<rect x="{cx - 22}" y="{cy - 22}" width="44" height="44" fill="#1e6ef3"/>'
                  f'<text x="{cx}" y="{cy + 48}" fill="#fff" font-size="15" font-family="Geist,sans-serif" text-anchor="middle">{escape(name)}</text>')
     more = f'<text x="{W - 10}" y="{H - 8}" fill="#6a7681" font-size="12" font-family="Geist Mono,monospace" text-anchor="end">showing {n} of {len(issuers)} issuers</text>' if len(issuers) > n else ""
-    return f'<div class="scroll-x"><svg class="graph" viewBox="0 0 {W} {H}" role="img" aria-label="Issuers this person was named on">{"".join(parts)}{more}</svg></div>'
+    return f'<div class="scroll-x"><svg class="graph" viewBox="0 0 {W} {H}" role="group" aria-label="Issuers this person was named on">{"".join(parts)}{more}</svg></div>'
 
 
 # ------------------------------------------------------------------ pages
@@ -549,7 +551,8 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
 </div>
 {after}
 <div class="tools no-print"><button class="btn btn-line" type="button" data-print>Print this check</button>
-<button class="btn btn-line" type="button" data-csv="filings" data-name="{escape(p['slug'])}-form-d-filings.csv">Download filings (CSV)</button></div>
+<button class="btn btn-line" type="button" data-csv="filings" data-name="{escape(p['slug'])}-form-d-filings.csv">Download filings (CSV)</button>
+<a class="btn btn-line" href="mailto:{CONTACT}?subject={quote('Seriescheck correction: ' + p['name'])}&amp;body={quote(SITE_URL + '/p/' + p['slug'] + '/')}">Report a problem</a></div>
 <p class="print-only small">Checked {date.today().isoformat()} at {SITE_URL.split('//')[1]}/p/{escape(p['slug'])}/ · Sources: SEC Form D data sets and SEC enforcement records. A link to an enforcement action means public records appear to name the same person, not that they did anything wrong in any raise shown.</p>
 </div></section>
 <section class="block"><div class="wrap"><h2>Timeline</h2>{timeline_svg(recs, acts)}</div></section>
