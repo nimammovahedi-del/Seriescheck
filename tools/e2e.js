@@ -41,6 +41,9 @@ async function axe(page, key) {
 
 async function typeSearch(page, text) {
   await page.fill("#q", "");
+  await page.waitForTimeout(300);
+  // Clear old results so a slow first fetch is not mistaken for an answer.
+  await page.evaluate(() => { document.querySelector("#results").innerHTML = ""; });
   const t0 = Date.now();
   await page.type("#q", text, { delay: 20 });
   await page.waitForTimeout(250);

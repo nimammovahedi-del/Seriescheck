@@ -753,8 +753,8 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
 </div></section>
 <section class="block"><div class="wrap">
 <div class="chart-grid">
-  <div class="panel" data-reveal><h3>Money raised after an action, by year</h3><p class="sub">Total sold, as reported on Form D</p>{year_bars(people)}</div>
-  <div class="panel" data-reveal><h3>Time from action to next raise</h3><p class="sub">One count per person</p>{gap_hist(people)}</div>
+  <div class="panel" data-reveal><h2>Money raised after an action, by year</h2><p class="sub">Total sold, as reported on Form D</p>{year_bars(people)}</div>
+  <div class="panel" data-reveal><h2>Time from action to next raise</h2><p class="sub">One count per person</p>{gap_hist(people)}</div>
 </div>
 </div></section>
 <section class="block"><div class="wrap">
