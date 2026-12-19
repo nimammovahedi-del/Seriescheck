@@ -444,3 +444,31 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .r506 .flag{margin-right:6px}
 .act em{font-style:normal;font:500 11px/1 var(--mono);color:#fff;background:var(--blue);padding:3px 5px;border-radius:2px;margin-left:4px}
 .filters .chk{display:flex;align-items:center;gap:8px;font-size:14px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:var(--panel);white-space:nowrap}
+
+/* ---------- contrast fixes (axe, 2026-12-19) ---------- */
+/* White text sits on #1a63df (5.3:1) in both themes; the brighter blue stays for lines and bars. */
+footer,.fact.hl,.rung.yes,.flow li.hl,.flag,.btn-blue,.tile:nth-child(1){background:#1a63df}
+.fact.hl,.rung.yes,.flow li.hl{border-color:#1a63df}
+.foot p{color:#fff}
+.foot .fh{font-weight:500;font-size:15px;color:#fff;margin:0 0 12px;opacity:.9}
+.rung.yes .st{color:#fff}
+.tile .cap{color:#fff}
+.tile:nth-child(2) .cap,.tile:nth-child(4) .cap{color:inherit}
+.vbars .col span{color:var(--w50)}
+
+/* ---------- verdict line, watch list, lists ---------- */
+.verdict{font-size:14px;margin-top:8px;padding-left:12px;border-left:3px solid var(--line)}
+.verdict.bad{border-left-color:#1a63df}
+.verdict.ok{color:var(--w50)}
+.wcount{display:inline-block;min-width:20px;padding:3px 6px;margin-left:6px;background:#1a63df;color:#fff;font:500 12px/1 var(--mono);text-align:center;border-radius:2px}
+.result .new{display:block;font-size:14px;margin-top:8px;padding-left:12px;border-left:3px solid #1a63df}
+.result .same{display:block;font-size:14px;margin-top:8px;color:var(--w50)}
+.wbtns{display:flex;flex-direction:column;gap:6px;align-self:start}
+.wbtns .rm{appearance:none;background:transparent;border:1px solid var(--line);color:var(--fg);font:500 13px/1 var(--sans);padding:10px 12px;cursor:pointer;white-space:nowrap}
+.wbtns .rm:hover{border-color:var(--blue)}
+.import-label{position:relative;overflow:hidden}
+.import-label input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.more-row{margin-top:16px;text-align:center}
+@media (max-width:640px){.wbtns{flex-direction:row;grid-column:1/-1}.wbtns .rm{min-height:44px;flex:1}}
+.nav [data-watch-nav]{white-space:nowrap}
+@media (max-width:640px){.nav .hide-s{display:none}.wcount{margin-left:0}.foot>div:first-child{grid-column:1/-1}}

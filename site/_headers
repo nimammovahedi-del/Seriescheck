@@ -7,3 +7,15 @@
   Cache-Control: public, max-age=86400
 /*.js
   Cache-Control: public, max-age=86400
+/d/*
+  Cache-Control: public, max-age=3600
+/c/*
+  Cache-Control: public, max-age=3600
+/rss/*
+  Cache-Control: public, max-age=3600
+/img/*
+  Cache-Control: public, max-age=604800
+/favicon.ico
+  Cache-Control: public, max-age=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800

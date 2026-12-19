@@ -149,7 +149,7 @@ def _asset_version() -> str:
     """Short hash of the CSS and JS, appended to their URLs so a browser that
     cached an older stylesheet always fetches the new one after a deploy."""
     h = hashlib.sha1()
-    for name in ("style.css", "app.js", "search.js", "after.js"):
+    for name in ("style.css", "app.js", "search.js", "after.js", "person.js", "watch.js"):
         f = SITE / name
         if f.exists():
             h.update(f.read_bytes())
@@ -158,7 +158,7 @@ def _asset_version() -> str:
 
 def bust(html: str) -> str:
     v = _asset_version()
-    for name in ("style.css", "app.js", "search.js", "after.js"):
+    for name in ("style.css", "app.js", "search.js", "after.js", "person.js", "watch.js"):
         html = html.replace(f'"/{name}"', f'"/{name}?v={v}"')
     return html
 
@@ -169,6 +169,7 @@ NAV = f"""<nav class="nav" aria-label="Main">
   <a class="brand" href="/">{MARK}<span>{SITE_NAME}</span></a>
   <a class="link hide-s" href="/#why">Why verify</a>
   <a class="link hide-s" href="/feed/">After an action</a>
+  <a class="link hide-s" href="/lists/">Lists</a>
   <a class="link" href="/method/">Method</a>
   <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
     <svg class="sun" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="6.5" y="6.5" width="7" height="7" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2.1 2.1M14.3 14.3l2.1 2.1M3.6 16.4l2.1-2.1M14.3 5.7l2.1-2.1" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -185,11 +186,11 @@ FOOTER = f"""<footer>
     records. A link is shown only after two reviews of the evidence, and it describes records, not conduct.
     Most companies that raise money and fail do so for ordinary reasons. {SITE_NAME} is independent and
     not affiliated with the SEC.</p></div>
-    <div><h4>Product</h4><a href="/#top">Search</a><a href="/feed/">After an action</a><a href="/method/">Method</a></div>
-    <div><h4>Sources</h4><a href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets">Form D data sets</a>
+    <div><p class="fh">Product</p><a href="/#top">Search</a><a href="/feed/">After an action</a><a href="/lists/">Lists</a><a href="/watching/">Watching</a><a href="/method/">Method</a></div>
+    <div><p class="fh">Sources</p><a href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets">Form D data sets</a>
       <a href="https://www.sec.gov/enforcement-litigation/litigation-releases">Litigation releases</a>
       <a href="https://www.sec.gov/enforcement-litigation/administrative-proceedings">Administrative proceedings</a></div>
-    <div><h4>About</h4><a href="/method/#corrections">Corrections</a><a href="/method/">How matching works</a><a href="mailto:{CONTACT}">{CONTACT}</a></div>
+    <div><p class="fh">About</p><a href="/method/#corrections">Corrections</a><a href="/method/">How matching works</a><a href="mailto:{CONTACT}">{CONTACT}</a></div>
   </div>
   <div class="wordmark" aria-hidden="true">{SITE_NAME}</div>
 </footer>"""
@@ -225,6 +226,7 @@ def page(title: str, body: str, *, description: str = "", path: str = "") -> str
 <main>{body}</main>
 {FOOTER}
 <script src="/app.js" defer></script>
+<script src="/watch.js" defer></script>
 </body></html>""")
 
 
@@ -367,7 +369,7 @@ def coraisers_block(pid: str, recs: list[dict], by_acc: dict, persons: dict, con
     for o in top:
         q = persons[o]
         name = escape(q["name"])
-        href = f"/p/{escape(q['slug'])}/" if o in with_pages else f"/?q={quote(q['name'])}#top"
+        href = f"/p/{escape(q['slug'])}/" if o in with_pages else f"/person/?id={o}"
         tag = '<span class="flag">Reviewed enforcement action</span>' if o in confirmed else ""
         cards.append(f'<a class="co{" hot" if o in confirmed else ""}" href="{href}"><b>{name}</b>{tag}'
                      f'<span>{shared[o]} shared filing{"s" if shared[o] != 1 else ""} · {q["n_issuers"]} issuers overall</span></a>')
@@ -444,7 +446,7 @@ def graph_svg(name: str, recs: list[dict], linked_issuers: set[str], issuer_page
         parts.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{"#1e6ef3" if hot else "#2a2f34"}" stroke-width="{2 if hot else 1}"/>')
         node = (f'<rect x="{x - 7:.1f}" y="{y - 7:.1f}" width="14" height="14" fill="{"#1e6ef3" if hot else "#fff"}"{"" if hot else ' class="nd"'}/>'
                 f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" fill="#c9ced3" font-size="13" font-family="Geist,sans-serif" text-anchor="{anchor}">{escape(label)}</text>')
-        href = f"/i/{int(cik)}/" if cik in issuer_pages else f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={int(cik)}"
+        href = f"/i/{int(cik)}/" if cik in issuer_pages else f"/company/?cik={int(cik)}"
         parts.append(f'<a href="{href}">{node}</a>')
     parts.append(f'<rect x="{cx - 22}" y="{cy - 22}" width="44" height="44" fill="#1e6ef3"/>'
                  f'<text x="{cx}" y="{cy + 48}" fill="#fff" font-size="15" font-family="Geist,sans-serif" text-anchor="middle">{escape(name)}</text>')
@@ -454,9 +456,13 @@ def graph_svg(name: str, recs: list[dict], linked_issuers: set[str], issuer_page
 
 # ------------------------------------------------------------------ pages
 
-def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pages: set[str]) -> str:
+FILING_ROWS = 250   # longer tables load the rest from /d/ on request
+
+
+def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pages: set[str], pid: str = "") -> str:
     rows = []
-    for r in sorted(recs, key=lambda x: x["filing_date"], reverse=True):
+    ordered = sorted(recs, key=lambda x: x["filing_date"], reverse=True)
+    for r in ordered[:FILING_ROWS]:
         o = offering.get(r["accessionnumber"], {})
         flag = '<span class="tag">after an enforcement action</span>' if after and r["filing_date"] > after else ""
         if r.get("form") == "C":
@@ -464,6 +470,8 @@ def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pa
         issuer = escape(r["issuer"] or "Unknown issuer")
         if r["cik"] and r["cik"] in issuer_pages:
             issuer = f'<a href="/i/{int(r["cik"])}/">{issuer}</a>'
+        elif (r["cik"] or "").isdigit():
+            issuer = f'<a href="/company/?cik={int(r["cik"])}">{issuer}</a>'
         link = edgar_filing_url(r["cik"], r["accessionnumber"]) if r["cik"] else ""
         source = f'<a href="{link}" rel="noopener">EDGAR</a>' if link else ""
         rows.append(
@@ -472,8 +480,14 @@ def filings_table(recs: list[dict], offering: dict, after: str | None, issuer_pa
             f"<td class='num'>{money(o.get('totalofferingamount'))}</td><td class='num'>{money(o.get('totalamountsold'))}</td>"
             f"<td>{escape(exemptions(o.get('federalexemptions_items_list')))}</td>"
             f"<td>{source}</td></tr>")
-    return ("<div class='scroll-x'><table class='table'><thead><tr><th>Filed</th><th>Issuer</th><th>Role</th><th>Offering</th>"
-            "<th>Sold</th><th>Exemption</th><th>Source</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
+    more = ""
+    if len(ordered) > FILING_ROWS:
+        more = (f'<p class="muted small" style="margin-top:14px" data-more-wrap>Showing the latest {FILING_ROWS} of {len(ordered):,} filings. '
+                f'<button class="btn btn-line" type="button" data-more-filings="{escape(pid)}" data-after="{escape(after or "")}">Show all {len(ordered):,}</button></p>'
+                '<script src="/person.js" defer></script>')
+    return ("<div class='scroll-x'><table class='table'" + (f" data-pid='{escape(pid)}' data-capped='1'" if more else "")
+            + "><thead><tr><th>Filed</th><th>Issuer</th><th>Role</th><th>Offering</th>"
+            "<th>Sold</th><th>Exemption</th><th>Source</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>" + more)
 
 
 def actions_block(acts: list[dict]) -> str:
@@ -550,7 +564,9 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
   <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed enforcement actions</span></div>
 </div>
 {after}
-<div class="tools no-print"><button class="btn btn-line" type="button" data-print>Print this check</button>
+<div class="tools no-print"><button class="btn btn-blue" type="button" data-watch="p:{p['person_id']}" data-name="{escape(p['name'])}" data-url="/p/{escape(p['slug'])}/">Watch this person</button>
+{f'<a class="btn btn-line" href="/rss/p/{escape(p["slug"])}.xml">RSS for this person</a>' if acts else ''}
+<button class="btn btn-line" type="button" data-print>Print this check</button>
 <button class="btn btn-line" type="button" data-csv="filings" data-name="{escape(p['slug'])}-form-d-filings.csv">Download filings (CSV)</button>
 <a class="btn btn-line" href="mailto:{CONTACT}?subject={quote('Seriescheck correction: ' + p['name'])}&amp;body={quote(SITE_URL + '/p/' + p['slug'] + '/')}">Report a problem</a></div>
 <p class="print-only small">Checked {date.today().isoformat()} at {SITE_URL.split('//')[1]}/p/{escape(p['slug'])}/ · Sources: SEC Form D data sets and SEC enforcement records. A link to an enforcement action means public records appear to name the same person, not that they did anything wrong in any raise shown.</p>
@@ -561,7 +577,7 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
 {f'<section class="block"><div class="wrap"><h2>Named alongside</h2>{co_html}</div></section>' if co_html else ''}
 {f'<section class="block"><div class="wrap"><h2>Paid to sell these raises</h2>{rec_html}</div></section>' if rec_html else ''}
 <section class="block" data-table="filings"><div class="wrap"><h2>{'Filings' if n_c else 'Form D filings'} that name this person</h2>
-{filings_table(recs, offering, first_action, issuer_pages)}
+{filings_table(recs, offering, first_action, issuer_pages, p["person_id"])}
 <p class="muted small" style="margin-top:22px;max-width:52em">Form D is filed by the company, not by the person, and the SEC
 does not approve it. Names and addresses are as the filer typed them. Records were grouped into this person because the names
 agree and they share an issuer, a street address, or a city and middle initial. <a href="/method/">More on matching</a>.</p>
@@ -580,10 +596,12 @@ def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
 <span class="label">Issuer</span>
 <h1 class="h-m" style="margin-top:18px;max-width:20em">{escape(name)}</h1>
 <p class="lede">CIK {int(cik)} · <a href="{edgar_company_url(cik)}" rel="noopener">All its Form D filings on EDGAR →</a></p>
+<div class="tools no-print"><a class="btn btn-blue" href="/company/?cik={int(cik)}">Full company check <span>→</span></a>
+<button class="btn btn-line" type="button" data-watch="c:{int(cik)}" data-name="{escape(name)}" data-url="/company/?cik={int(cik)}">Watch this company</button></div>
 </div></section>
 <section class="block"><div class="wrap"><h2>People named on its filings</h2>
 <div class="scroll-x"><table class="table"><thead><tr><th>Person</th><th>Issuers</th><th>Years</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="muted small" style="margin-top:18px">Only people with their own page are listed. Search finds everyone else.</p>
+<p class="muted small" style="margin-top:18px">Only people with their own page are listed here. The <a href="/company/?cik={int(cik)}">full company check</a> lists everyone named, every filing and who was paid to sell.</p>
 </div></section>"""
     return page(f"{name} | {SITE_NAME}", body, path=f"/i/{int(cik)}/",
                 description=f"People named on SEC Form D filings for {name}, CIK {int(cik)}.")
@@ -776,7 +794,13 @@ def shard_entries(persons, records, slugs_with_pages, confirmed):
             p["name"], json.loads(p["places"])[:2], p["n_filings"], p["n_issuers"],
             p["first_date"][:4], p["last_date"][:4],
             p["slug"] if pid in slugs_with_pages else "", issuers, len(confirmed.get(pid, [])),
+            pid, _verdict(confirmed.get(pid, [])),
         ]
+
+
+def _verdict(acts):
+    from .build_more import verdict
+    return verdict(acts)
 
 
 def layout_shards(entries, max_entries: int = 0) -> list[tuple[str, list]]:
@@ -961,10 +985,10 @@ def _csv(path, header: list[str], rows) -> None:
 
 
 def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], slugs: list[str],
-                  issuer_pages: set[str]) -> int:
+                  issuer_pages: set[str], extra_paths: list[str] = ()) -> int:
     """CSV downloads, the RSS feed, the sitemap and robots.txt. Returns the number of files written."""
     def person_url(e):
-        return f"{SITE_URL}/p/{e['slug']}/" if e["pid"] in with_pages else f"{SITE_URL}/?q={quote(e['name'])}"
+        return f"{SITE_URL}/p/{e['slug']}/" if e["pid"] in with_pages else f"{SITE_URL}/person/?id={e['pid']}"
 
     _csv(DIST / "data" / "raised-after-an-action.csv",
          ["person", "page", "places", "first_reviewed_action", "action_date", "action_url", "action_type",
@@ -1006,7 +1030,7 @@ def write_exports(everyone: list[dict], feed: list[dict], with_pages: set[str], 
         f"<language>en-us</language><lastBuildDate>{built}</lastBuildDate>{''.join(items)}</channel></rss>\n")
 
     today = date.today().isoformat()
-    urls = ["/", "/method/", "/feed/"] + [f"/p/{s}/" for s in slugs] + [f"/i/{int(c)}/" for c in sorted(issuer_pages)]
+    urls = ["/", "/method/", "/feed/", *extra_paths] + [f"/p/{s}/" for s in slugs] + [f"/i/{int(c)}/" for c in sorted(issuer_pages)]
     (DIST / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
         + "".join(f"<url><loc>{escape(SITE_URL + u)}</loc><lastmod>{today}</lastmod></url>" for u in urls)
@@ -1040,6 +1064,17 @@ def main() -> None:
                 entry = issuers.setdefault(r["cik"], {"name": r["issuer"], "people": {}})
                 entry["people"][pid] = (persons[pid], pid in confirmed)
 
+    from . import build_more as M
+    recipients = load_recipients(con)
+    rec_actions = load_recipient_actions(con)
+    everyone = after_people(persons, records, confirmed, offering)
+    files += M.person_buckets(persons, records, confirmed, offering, with_pages)
+    files += M.company_buckets(con, persons, records, confirmed, offering, recipients, rec_actions, with_pages)
+    files += M.shell_pages()
+    files += M.person_rss(persons, records, confirmed, with_pages)
+    list_paths = M.list_pages(con, persons, records, confirmed, offering, with_pages, everyone, recipients, rec_actions,
+                              load_decisions(con))
+    files += len(list_paths)
     shard_files = write_shards(shard_entries(persons, records, with_pages, confirmed))
     companies = company_entries(con, persons, records, confirmed)
     co_shards = layout_shards(((company_key(e[0]), e) for e in companies.values() if company_key(e[0])), CO_SHARD_MAX)
@@ -1058,8 +1093,6 @@ def main() -> None:
     for pid, recs in records.items():
         for r in recs:
             by_acc[r["accessionnumber"]].append(pid)
-    recipients = load_recipients(con)
-    rec_actions = load_recipient_actions(con)
     for pid in with_pages:
         p = persons[pid]
         d = DIST / "p" / p["slug"]
@@ -1089,9 +1122,8 @@ def main() -> None:
                              "action_url": first["url"], "action_no": first["release_no"]})
     feed.sort(key=lambda e: e["filed"], reverse=True)
     (DIST / "feed").mkdir()
-    everyone = after_people(persons, records, confirmed, offering)
     (DIST / "feed" / "index.html").write_text(feed_page(everyone))
-    write_exports(everyone, feed, with_pages, sorted(persons[pid]["slug"] for pid in with_pages), issuer_pages)
+    write_exports(everyone, feed, with_pages, sorted(persons[pid]["slug"] for pid in with_pages), issuer_pages, list_paths)
     (DIST / "404.html").write_text(page(f"Not found | {SITE_NAME}", """<section class="page-head"><div class="wrap">
 <span class="label">404</span><h1 class="h-l" style="margin-top:18px">Page not found.</h1>
 <p class="lede">This page may have moved when the data was rebuilt. <a href="/#top">Search by name</a> instead.</p></div></section>"""))

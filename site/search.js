@@ -80,13 +80,16 @@
       return;
     }
     out.innerHTML = rows.slice(0, 40).map((r) => {
-      const [name, places, nf, ni, y0, y1, slug, issuers, nActions] = r;
-      const title = slug ? `<a href="/p/${esc(slug)}/">${esc(name)} →</a>` : esc(name);
+      const [name, places, nf, ni, y0, y1, slug, issuers, nActions, pid, verdict] = r;
+      const href = slug ? `/p/${esc(slug)}/` : pid ? `/person/?id=${esc(pid)}` : "";
+      const title = href ? `<a href="${href}">${esc(name)} →</a>` : esc(name);
       const flag = nActions ? `<span class="flag">${nActions} reviewed enforcement action${nActions > 1 ? "s" : ""}</span>` : "<span></span>";
+      const line = nActions ? (verdict ? `<div class="verdict bad">${esc(verdict)}</div>` : "")
+        : `<div class="verdict ok">No reviewed enforcement action linked to this name. <a href="/method/#limits">What this does and doesn't mean</a></div>`;
       const list = issuers.map(([iss, cik, yr]) =>
         `<li>${esc(yr)} · <a href="${edgar(cik)}" rel="noopener">${esc(iss)}</a></li>`).join("");
       return `<div class="result"><div><h3>${title}</h3>
-        <div class="meta">${esc(places.join(" · "))} — ${nf} filing${nf > 1 ? "s" : ""}, ${ni} issuer${ni !== 1 ? "s" : ""}, ${esc(y0)}–${esc(y1)}</div></div>
+        <div class="meta">${esc(places.join(" · "))} — ${nf} filing${nf > 1 ? "s" : ""}, ${ni} issuer${ni !== 1 ? "s" : ""}, ${esc(y0)}–${esc(y1)}</div>${line}</div>
         ${flag}<ul>${list}</ul></div>`;
     }).join("") + (rows.length > 40 ? `<p class="hint">${rows.length - 40} more. Add a middle initial or a city to narrow it.</p>` : "");
     if (note) out.insertAdjacentHTML("afterbegin", `<p class="hint">${note}</p>`);
@@ -150,12 +153,12 @@
     out.innerHTML = rows.slice(0, 40).map((r) => {
       const [name, cik, place, nf, y0, y1, hasPage, nPeople, nFlagged, forms = "D"] = r;
       const formNames = [...forms].map((f) => ({D: "Form D", C: "Form C", A: "Reg A"}[f])).join(", ");
-      const title = hasPage ? `<a href="/i/${cik}/">${esc(name)} →</a>` : `<a href="${edgar(cik)}" rel="noopener">${esc(name)} ↗</a>`;
+      const title = `<a href="/company/?cik=${Number(cik)}">${esc(name)} →</a>`;
       const flag = nFlagged ? `<span class="flag">${plural(nFlagged, "person")} with a reviewed enforcement action</span>`.replace("persons", "people") : "<span></span>";
       const span = y0 === y1 ? esc(y0) : `${esc(y0)}–${esc(y1)}`;
       return `<div class="result"><div><h3>${title}</h3>
         <div class="meta">${esc(place)}${place ? " — " : ""}${plural(nf, "offering filing")} (${esc(formNames)}), ${span}</div>
-        <div class="co-meta">CIK ${cik}${nPeople ? ` · ${plural(nPeople, "person").replace("persons", "people")} named` : ""}${hasPage ? "" : " · opens on sec.gov"}</div></div>
+        <div class="co-meta">CIK ${cik}${nPeople ? ` · ${plural(nPeople, "person").replace("persons", "people")} named` : ""}${hasPage ? ` · <a href="/i/${cik}/">people graph</a>` : ""} · <a href="${edgar(cik)}" rel="noopener">SEC filings ↗</a></div></div>
         ${flag}</div>`;
     }).join("") + (rows.length > 40 || partial ? `<p class="hint">${rows.length > 40 ? `${(rows.length - 40).toLocaleString()} more. ` : ""}Type more of the name to narrow it.</p>` : "");
   }

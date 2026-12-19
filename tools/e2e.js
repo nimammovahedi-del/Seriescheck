@@ -179,6 +179,48 @@ async function run(label, ctxOpts) {
     await p.close();
   }
 
+  // ------------------------------------------------------------ new pages (2026-12-19)
+  p = await ctx.newPage(); await watch(p, `${label}:company`);
+  await p.goto(SITE + "/?q=capital&type=co", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
+  const coHref = (await p.$$eval(".result h3 a", (as) => as.map((a) => a.getAttribute("href"))))[0] || "/company/?cik=0";
+  await p.goto(SITE + coHref, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+  const coTxt = await p.locator("main").innerText();
+  check(`${label} company check renders`, /People named on its filings/.test(coTxt), coTxt.slice(0, 160));
+  if (label === "desktop") await axe(p, "company");
+  await shot(p, "company");
+  await p.click("main [data-watch]"); await p.waitForTimeout(800);
+  const navN = await p.locator("[data-watch-nav]").innerText().catch(() => "");
+  check(`${label} watch adds nav count`, /1/.test(navN), navN);
+  await p.goto(SITE + "/watching/", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+  const wTxt = await p.locator("main [data-watching]").innerText();
+  check(`${label} watching page lists item`, /No change|Changed/.test(wTxt), wTxt.slice(0, 160));
+  if (label === "desktop") await axe(p, "watching");
+  await shot(p, "watching");
+  await p.close();
+  p = await ctx.newPage(); await watch(p, `${label}:lists`);
+  resp = await p.goto(SITE + "/lists/", { waitUntil: "networkidle" });
+  check(`${label} lists 200`, resp.status() === 200);
+  if (label === "desktop") await axe(p, "lists");
+  await shot(p, "lists");
+  const firstList = await p.$$eval("main a[href^='/lists/']", (as) => as.map((a) => a.getAttribute("href")).filter((h) => h !== "/lists/"));
+  for (const h of firstList.slice(0, 7)) {
+    const r2 = await p.goto(SITE + h, { waitUntil: "domcontentloaded" });
+    check(`${label} list ${h}`, r2.status() === 200, r2.status());
+  }
+  await p.close();
+  p = await ctx.newPage(); await watch(p, `${label}:person-dyn`);
+  await p.goto(SITE + "/?q=smith", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
+  const dyn = await p.$$eval(".result h3 a", (as) => as.map((a) => a.getAttribute("href")).filter((h) => h.startsWith("/person/")));
+  check(`${label} search links people without a page`, dyn.length > 0, dyn.slice(0, 3));
+  if (dyn.length) {
+    await p.goto(SITE + dyn[0], { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+    const pt = await p.locator("main").innerText();
+    check(`${label} shared person page renders`, /Filings that name this person/.test(pt), pt.slice(0, 160));
+    if (label === "desktop") await axe(p, "person-dyn");
+    await shot(p, "person-dyn");
+  }
+  await p.close();
+
   // ------------------------------------------------------------ method, 404, theme
   p = await ctx.newPage(); await watch(p, `${label}:method`);
   resp = await p.goto(SITE + "/method/", { waitUntil: "networkidle" });
@@ -204,7 +246,7 @@ async function run(label, ctxOpts) {
   const b = await chromium.launch(); const ctx = await b.newContext();
   R.http = {};
   for (const u of ["/", "/feed/", "/feed.xml", "/sitemap.xml", "/robots.txt", "/data/reviewed-links.csv", "/data/raised-after-an-action.csv",
-    "/search/index.json", "/search/co/index.json", "/stats.json", "/style.css", "/app.js", "/img/og.png", "/site.webmanifest", "/favicon.ico", "/p/mark-cuban-02b26c/"]) {
+    "/search/index.json", "/search/co/index.json", "/stats.json", "/style.css", "/app.js", "/img/og.png", "/site.webmanifest", "/favicon.ico", "/p/mark-cuban-02b26c/", "/d/meta.json", "/c/meta.json", "/lists/", "/watching/", "/watch.js", "/person.js"]) {
     const r = await ctx.request.get(SITE + u);
     const h = r.headers();
     R.http[u] = { status: r.status(), type: h["content-type"], cache: h["cache-control"], bytes: (await r.body()).length, encoding: h["content-encoding"] || "" };

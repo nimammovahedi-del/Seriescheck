@@ -139,8 +139,12 @@
 
 
   // ---------------------------------------------------------- print, CSV
-  document.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
-  document.querySelectorAll("[data-csv]").forEach((b) => b.addEventListener("click", () => {
+  // Delegated, so buttons drawn later by person.js work too.
+  document.addEventListener("click", async (ev) => {
+    if (ev.target.closest("[data-print]")) { window.print(); return; }
+    const b = ev.target.closest("[data-csv]");
+    if (!b) return;
+    if (document.querySelector("table[data-capped]") && window.SeriescheckLoadAll) await window.SeriescheckLoadAll();
     const table = document.querySelector(`[data-table="${b.dataset.csv}"] table`);
     if (!table) return;
     const cell = (c) => c.innerText.replace(/\s+/g, " ").trim();
@@ -158,16 +162,18 @@
     const a = Object.assign(document.createElement("a"), { href: url, download: b.dataset.name || "filings.csv" });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }));
+  });
 
   // ---------------------------------------------------------- phones
   // Label each table cell with its column name, so rows can stack on narrow screens.
-  document.querySelectorAll("table.table").forEach((t) => {
+  const labelCells = () => document.querySelectorAll("table.table").forEach((t) => {
     const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
     t.querySelectorAll("tbody tr").forEach((tr) => [...tr.cells].forEach((td, i) => {
       if (heads[i]) td.dataset.label = heads[i];
     }));
   });
+  labelCells();
+  document.addEventListener("seriescheck:rendered", labelCells);
   // Wide charts scroll sideways on phones: start the issuer graph at its centre
   // and the timeline at its most recent end.
   const placeScroll = () => {
