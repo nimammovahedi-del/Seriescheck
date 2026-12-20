@@ -1,0 +1,344 @@
+{
+ "problems": {
+  "text_contains_}}": [
+   "/404.html",
+   "/index.html",
+   "/method/index.html",
+   "/company/index.html",
+   "/person/index.html",
+   "/lists/index.html",
+   "/watching/index.html",
+   "/feed/index.html",
+   "/i/1745628/index.html",
+   "/i/1916944/index.html",
+   "/i/1459426/index.html",
+   "/i/1952650/index.html",
+   "/i/1500079/index.html",
+   "/i/1459008/index.html",
+   "/i/2045426/index.html",
+   "/i/1933212/index.html",
+   "/i/1687034/index.html",
+   "/i/1819917/index.html",
+   "/i/1401757/index.html",
+   "/i/1850309/index.html",
+   "/i/1760109/index.html",
+   "/i/1677535/index.html",
+   "/i/1939090/index.html",
+   "/i/1738706/index.html",
+   "/i/2131487/index.html",
+   "/i/2088224/index.html",
+   "/i/2112666/index.html",
+   "/i/1933604/index.html",
+   "/i/1946083/index.html",
+   "/i/1503756/index.html",
+   "/i/1965340/index.html",
+   "/i/1566342/index.html",
+   "/i/2012597/index.html",
+   "/i/1623515/index.html",
+   "/i/1916752/index.html",
+   "/i/1880651/index.html",
+   "/i/1845121/index.html",
+   "/i/1733636/index.html",
+   "/i/1952116/index.html",
+   "/i/2118881/index.html"
+  ],
+  "absolute_self_link": [
+   "/index.html -> https://seriescheck.pages.dev/",
+   "/method/index.html -> https://seriescheck.pages.dev/method/",
+   "/company/index.html -> https://seriescheck.pages.dev/company/",
+   "/person/index.html -> https://seriescheck.pages.dev/person/",
+   "/lists/index.html -> https://seriescheck.pages.dev/lists/",
+   "/watching/index.html -> https://seriescheck.pages.dev/watching/",
+   "/feed/index.html -> https://seriescheck.pages.dev/feed/",
+   "/i/1745628/index.html -> https://seriescheck.pages.dev/i/1745628/",
+   "/i/1916944/index.html -> https://seriescheck.pages.dev/i/1916944/",
+   "/i/1459426/index.html -> https://seriescheck.pages.dev/i/1459426/",
+   "/i/1952650/index.html -> https://seriescheck.pages.dev/i/1952650/",
+   "/i/1500079/index.html -> https://seriescheck.pages.dev/i/1500079/",
+   "/i/1459008/index.html -> https://seriescheck.pages.dev/i/1459008/",
+   "/i/2045426/index.html -> https://seriescheck.pages.dev/i/2045426/",
+   "/i/1933212/index.html -> https://seriescheck.pages.dev/i/1933212/",
+   "/i/1687034/index.html -> https://seriescheck.pages.dev/i/1687034/",
+   "/i/1819917/index.html -> https://seriescheck.pages.dev/i/1819917/",
+   "/i/1401757/index.html -> https://seriescheck.pages.dev/i/1401757/",
+   "/i/1850309/index.html -> https://seriescheck.pages.dev/i/1850309/",
+   "/i/1760109/index.html -> https://seriescheck.pages.dev/i/1760109/",
+   "/i/1677535/index.html -> https://seriescheck.pages.dev/i/1677535/",
+   "/i/1939090/index.html -> https://seriescheck.pages.dev/i/1939090/",
+   "/i/1738706/index.html -> https://seriescheck.pages.dev/i/1738706/",
+   "/i/2131487/index.html -> https://seriescheck.pages.dev/i/2131487/",
+   "/i/2088224/index.html -> https://seriescheck.pages.dev/i/2088224/",
+   "/i/2112666/index.html -> https://seriescheck.pages.dev/i/2112666/",
+   "/i/1933604/index.html -> https://seriescheck.pages.dev/i/1933604/",
+   "/i/1946083/index.html -> https://seriescheck.pages.dev/i/1946083/",
+   "/i/1503756/index.html -> https://seriescheck.pages.dev/i/1503756/",
+   "/i/1965340/index.html -> https://seriescheck.pages.dev/i/1965340/",
+   "/i/1566342/index.html -> https://seriescheck.pages.dev/i/1566342/",
+   "/i/2012597/index.html -> https://seriescheck.pages.dev/i/2012597/",
+   "/i/1623515/index.html -> https://seriescheck.pages.dev/i/1623515/",
+   "/i/1916752/index.html -> https://seriescheck.pages.dev/i/1916752/",
+   "/i/1880651/index.html -> https://seriescheck.pages.dev/i/1880651/",
+   "/i/1845121/index.html -> https://seriescheck.pages.dev/i/1845121/",
+   "/i/1733636/index.html -> https://seriescheck.pages.dev/i/1733636/",
+   "/i/1952116/index.html -> https://seriescheck.pages.dev/i/1952116/",
+   "/i/2118881/index.html -> https://seriescheck.pages.dev/i/2118881/",
+   "/i/1889299/index.html -> https://seriescheck.pages.dev/i/1889299/"
+  ],
+  "h1_count_not_1": [
+   "/company/index.html (0)",
+   "/person/index.html (0)"
+  ],
+  "text_contains_None": [
+   "/p/todd-j-tibbetts-1cbe08/index.html",
+   "/p/daniel-j-safier-2ebdb3/index.html",
+   "/p/todd-pierce-a0adb2/index.html",
+   "/p/john-t-funk-ae83e4/index.html",
+   "/p/rosemary-j-safranek-772c9a/index.html",
+   "/p/robert-gandy-a478e7/index.html",
+   "/p/robert-j-zion-540d07/index.html",
+   "/p/christopher-t-kiper-2ea63d/index.html",
+   "/p/edric-t-saito-067a92/index.html",
+   "/p/laura-a-conlon-f2f053/index.html",
+   "/p/brett-k-miller-745aae/index.html",
+   "/p/blake-r-berg-e7a68e/index.html",
+   "/p/heidi-w-hardin-d67283/index.html",
+   "/p/riadh-fakhoury-84e77b/index.html",
+   "/p/john-l-hadl-52be1d/index.html",
+   "/p/dan-feder-a81fd5/index.html",
+   "/p/william-koch-ce33df/index.html",
+   "/p/erlisa-zherka-02991a/index.html",
+   "/p/michael-a-hagerman-290887/index.html",
+   "/p/matthew-w-graham-969969/index.html",
+   "/p/michael-p-galvin-e9c9c9/index.html",
+   "/p/heather-claridge-e56b52/index.html",
+   "/p/makoto-g-takano-708813/index.html",
+   "/p/abraham-n-yokell-e83472/index.html",
+   "/p/gary-c-snisky-629ed9/index.html",
+   "/p/darren-h-black-27c658/index.html",
+   "/p/paul-s-madera-c8de1e/index.html",
+   "/p/jason-nordlund-9ba807/index.html",
+   "/p/sajid-rahman-59f88d/index.html",
+   "/p/john-a-koch-2716a2/index.html",
+   "/p/john-t-bollinger-fa0758/index.html",
+   "/p/dorothy-w-day-b1d119/index.html",
+   "/p/bill-f-helman-115557/index.html",
+   "/p/jonathan-t-dawson-954af6/index.html",
+   "/p/d-s-allison-dd86b0/index.html",
+   "/p/lance-j-schumacher-e753a7/index.html",
+   "/p/michael-schatzberg-81514f/index.html",
+   "/p/james-m-rudnick-473bd6/index.html",
+   "/p/michael-caravaglio-1a301c/index.html",
+   "/p/christopher-perkins-274a63/index.html"
+  ],
+  "search_miss_first_last": [
+   "Curtis R. Boisfontaine Jr (query 'CURTIS JR')",
+   "Bartlett J. Mccartin Iii (query 'BARTLETT III')",
+   "David A. Bristol, Jr. (query 'DAVID JR')",
+   "Thomas J. Barrack, Jr. (query 'THOMAS JR')",
+   "Arthur R. Rule, Iv (query 'ARTHUR IV')",
+   "William R. Benz Ii (query 'WILLIAM II')",
+   "Robert A. Indeglia, Jr. (query 'ROBERT JR')",
+   "W. E. Mcmahan, Jr. (query 'W JR')",
+   "J. K. Kenny Jr. (query 'J JR')",
+   "William H. Walton Iii (query 'WILLIAM III')",
+   "Eugene P. Conese, Jr. (query 'EUGENE JR')",
+   "William H. Stimpson, Ii (query 'WILLIAM II')",
+   "Dewitt T. Hicks Iii (query 'DEWITT III')",
+   "J. D. Mclemore, Jr. (query 'J JR')",
+   "Gardiner W. Garrard Iii (query 'GARDINER III')",
+   "James O. Futterknecht, Jr. (query 'JAMES JR')",
+   "Theodore B. Luse, Ii (query 'THEODORE II')",
+   "D. K. Mcallaster, Jr. (query 'D JR')",
+   "Robert Delaney, Jr. (query 'ROBERT JR')",
+   "Howard E. Sullivan Iii (query 'HOWARD III')",
+   "Kenneth C. Wallace Iii (query 'KENNETH III')",
+   "Frank Friedler Iii (query 'FRANK III')",
+   "Earl G. Winebrenner, Iii (query 'EARL III')",
+   "Wiley A. Tucker, Iii (query 'WILEY III')",
+   "A. C. Cade, Iv (query 'A IV')",
+   "Walter R. Muller Iii (query 'WALTER III')",
+   "J. K. Morrow Ii (query 'J II')",
+   "J. D. Rippeto, Jr. (query 'J JR')",
+   "George D. Dillard, Jr. (query 'GEORGE JR')",
+   "T. R. Litton Jr. (query 'T JR')",
+   "James L. Logue Iii (query 'JAMES III')",
+   "Richard R. Hough Iii (query 'RICHARD III')",
+   "William A. Rack, Jr. (query 'WILLIAM JR')",
+   "Samuel W. Bartholomew, Iii (query 'SAMUEL III')",
+   "Joseph B. Alala, Iii (query 'JOSEPH III')",
+   "Thomas A. Burger, Jr. (query 'THOMAS JR')",
+   "James W. Traweek, Jr. (query 'JAMES JR')",
+   "Henry Graham Ii (query 'HENRY II')",
+   "Wilfred N. Cooper Jr. (query 'WILFRED JR')"
+  ],
+  "search_miss_suffix": [
+   "Robert C. Brewster, Jr.",
+   "Heath P. Dixon Jr.",
+   "Bayard C. Kraft, Iii",
+   "Terry J. Dunlap, Jr.",
+   "Joseph P. Marchetti, Jr.",
+   "Atlee R. Johnson, Iii",
+   "Rudolph L. August, Jr.",
+   "Stephen T. Ponas, Md",
+   "Ted A. Bertuca, Jr.",
+   "Norman S. Harrower, Iii",
+   "Dan M. Thomason, Jr.",
+   "Eugene J. Truschel Iii",
+   "John W. Crites, Ii",
+   "Peter A. Morse, Sr.",
+   "Richard W. Wiltshire, Iii",
+   "William B. Asher, Jr.",
+   "Steven R. Berryman, Jr.",
+   "Harry E. Dean, Iii",
+   "Edward Myrick, Jr.",
+   "Herrick K. Lidstone, Jr.",
+   "Hugh B. Sanderford, Jr.",
+   "Charles B. West, Iii",
+   "John D. Holloway, Jr.",
+   "Victor Pascucci Iii",
+   "William D. Smith Jr.",
+   "James J. Cunningham Jr",
+   "Mayo S. Stuntz, Jr.",
+   "Frank H. Briggs, Iii",
+   "Frank D. Mendicino, Iii",
+   "Norman K. Carter Iii",
+   "Charles S. Harris Iv",
+   "William L. Ham, Jr.",
+   "Gary D. Reaves Ii",
+   "Campbell B. Lanier Iii",
+   "John W. Geary Iii",
+   "Edward Y. Albert Jr",
+   "Turner R. Nashe, Jr.",
+   "Jerry Ikerd, Jr.",
+   "W. R. Lovett Ii",
+   "Jennifer Schneider Md"
+  ]
+ },
+ "stats": {
+  "files": 18990,
+  "bytes": 1287322872,
+  "file_cap_headroom": 1010,
+  "largest": [
+   [
+    "d/337.json",
+    1732219
+   ],
+   [
+    "sitemap.xml",
+    1711459
+   ],
+   [
+    "p/richard-l-thoms-84902b/index.html",
+    1657125
+   ],
+   [
+    "d/338.json",
+    1586929
+   ],
+   [
+    "p/jeremy-a-neilson-aa0c56/index.html",
+    1568838
+   ],
+   [
+    "d/504.json",
+    892642
+   ],
+   [
+    "d/361.json",
+    870141
+   ],
+   [
+    "c/402.json",
+    796004
+   ]
+  ],
+  "html_pages": 16529,
+  "duplicate_titles": [
+   [
+    "Digi Outdoor Media Inc. | Seriescheck",
+    2
+   ],
+   [
+    "AgEagle Aerial Systems Inc. | Seriescheck",
+    2
+   ]
+  ],
+  "heaviest_pages": [
+   [
+    1657125,
+    "p/richard-l-thoms-84902b/index.html"
+   ],
+   [
+    1568838,
+    "p/jeremy-a-neilson-aa0c56/index.html"
+   ],
+   [
+    711695,
+    "p/brett-sagan-6f59cf/index.html"
+   ],
+   [
+    512277,
+    "feed/index.html"
+   ],
+   [
+    367071,
+    "p/taylor-hughes-9ebc81/index.html"
+   ],
+   [
+    355369,
+    "p/helen-a-crowley-9296cc/index.html"
+   ],
+   [
+    350188,
+    "p/kent-a-clark-2040e2/index.html"
+   ],
+   [
+    345025,
+    "p/william-m-clark-435327/index.html"
+   ]
+  ],
+  "sitemap_urls": 16525,
+  "pages_not_in_sitemap": 3,
+  "rss_items": 60,
+  "csv:raised-after-an-action.csv": 167,
+  "csv:reviewed-links.csv": 1325,
+  "people_shards": 232,
+  "people_in_search": 695118,
+  "people_shard_bytes_max": 444214,
+  "people_shard_bytes_avg": 421944,
+  "search_tested_people_with_pages": 1500,
+  "search_miss_first_last": 39,
+  "search_beyond_40": 0,
+  "search_random_people_tested": 3000,
+  "search_random_misses": {
+   "suffix": 45
+  },
+  "nickname_queries": [
+   2887,
+   807
+  ],
+  "typo_queries": [
+   353,
+   0
+  ],
+  "company_shards": 96,
+  "companies_in_search": 380687,
+  "company_full_name_misses": 0,
+  "company_second_word_queries_missing": 300,
+  "issuer_pages": 2462,
+  "person_pages": 14000,
+  "flagged_people_without_page": 0,
+  "link_counts": {
+   "internal_links": 1394966,
+   "external_links": 766658
+  }
+ },
+ "problem_counts": {
+  "text_contains_}}": 16529,
+  "absolute_self_link": 16528,
+  "h1_count_not_1": 2,
+  "text_contains_None": 5316,
+  "search_miss_first_last": 39,
+  "search_miss_suffix": 45
+ }
+}

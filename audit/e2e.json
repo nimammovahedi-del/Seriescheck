@@ -1,0 +1,1213 @@
+{
+ "site": "https://seriescheck.pages.dev",
+ "when": "2026-12-20T09:50:47.318Z",
+ "checks": [
+  {
+   "name": "desktop home 200",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop search finds Mark Cuban",
+   "ok": true,
+   "detail": {
+    "q": "Mark Cuban",
+    "ms": 1262,
+    "results": 5,
+    "links": [
+     "/p/mark-cuban-02b26c/",
+     "/person/?id=d968c2ba0a00",
+     "/person/?id=7f3e2fc24db5",
+     "/person/?id=16676d09a43e",
+     "/person/?id=d6d8d2432349"
+    ],
+    "text": "Mark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interests LLC\nMark Cuban →\nAtlanta, GA — 7 filings, 4 issuers, 2025–2026\nNo reviewed",
+    "url": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+   }
+  },
+  {
+   "name": "desktop one-word search lists last names",
+   "ok": true,
+   "detail": "Everyone whose last name starts with Cuban. Add a first name to narrow it.\n\nMark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interest"
+  },
+  {
+   "name": "desktop typo still finds Mark Cuban",
+   "ok": true,
+   "detail": "No exact match. These names are spelled a little differently. Check the city and years before relying on one.\n\nMark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforceme"
+  },
+  {
+   "name": "desktop suffix ignored",
+   "ok": true,
+   "detail": "John W. Smith →\nChandler, AZ — 14 filings, 2 issuers, 2022–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · OSP Hamilton Holdings, LLC\n2023 · OSP Hamilton Management Aggregator, LLC\nJohn D. Smith →\nNew York, NY — 6 filings, 3 issuers, 2024–2026\nNo revie"
+  },
+  {
+   "name": "desktop search URL updates for sharing",
+   "ok": true,
+   "detail": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+  },
+  {
+   "name": "desktop company search finds Millennium",
+   "ok": true,
+   "detail": {
+    "q": "Millennium",
+    "ms": 1181,
+    "results": 40,
+    "links": [
+     "/company/?cik=1145214",
+     "/company/?cik=1483434",
+     "/company/?cik=1365072",
+     "/company/?cik=1720837",
+     "/company/?cik=1524728"
+    ],
+    "text": "Millennium Global Estate LP →\nNEW YORK, NY — 17 offering filings (Form D), 2010–2026\nCIK 1145214 · 11 people named · SEC filings ↗\n1 person with a reviewed enforcement action\nMILLENNIUM SMC LLC →\nNEW YORK, NY — 17 offering filings (Form D), 2010–2026\nCIK 1483434 · 10 people named · SEC filings ↗\n1 p",
+    "url": "https://seriescheck.pages.dev/?type=co&q=Millennium"
+   }
+  },
+  {
+   "name": "desktop enter key keeps page",
+   "ok": true,
+   "detail": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+  },
+  {
+   "name": "desktop ?q= prefill runs search",
+   "ok": true
+  },
+  {
+   "name": "desktop ?type=co prefill",
+   "ok": true
+  },
+  {
+   "name": "desktop feed 200",
+   "ok": true
+  },
+  {
+   "name": "desktop feed has cards",
+   "ok": true,
+   "detail": 167
+  },
+  {
+   "name": "desktop feed empty message",
+   "ok": true
+  },
+  {
+   "name": "desktop feed filters reflected in URL",
+   "ok": true,
+   "detail": "https://seriescheck.pages.dev/feed/?year=2024"
+  },
+  {
+   "name": "desktop person /p/mark-cuban-02b26c/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Mark Cuban",
+    "actions": 2,
+    "csv": null,
+    "print": true,
+    "sw": 1280,
+    "vw": 1280,
+    "edgar": 7,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "desktop person /p/israel-a-englander-437884/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Israel A. Englander",
+    "actions": 2,
+    "csv": null,
+    "print": true,
+    "sw": 1280,
+    "vw": 1280,
+    "edgar": 99,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "desktop person /p/michael-s-collins-09349d/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Michael S. Collins",
+    "actions": 1,
+    "csv": null,
+    "print": true,
+    "sw": 1280,
+    "vw": 1280,
+    "edgar": 255,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "desktop person /p/derek-l-copeland-15e0ab/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Derek L. Copeland",
+    "actions": 1,
+    "csv": null,
+    "print": true,
+    "sw": 1280,
+    "vw": 1280,
+    "edgar": 16,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "desktop person /p/said-n-haidar-d0c9df/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Said N. Haidar",
+    "actions": 6,
+    "csv": null,
+    "print": true,
+    "sw": 1280,
+    "vw": 1280,
+    "edgar": 55,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "desktop company check renders",
+   "ok": true,
+   "detail": "Seriescheck / Companies\nCompany check\nCAPITAL ASSET MANAGEMENT FUND, L.P.\n\nCIK 1461873 · ARCHDALE, NC · Form D · All filings on EDGAR →\n\n2\nOffering filings, 200"
+  },
+  {
+   "name": "desktop watch adds nav count",
+   "ok": true,
+   "detail": "Watching1"
+  },
+  {
+   "name": "desktop watching page lists item",
+   "ok": true,
+   "detail": "No change\nCAPITAL ASSET MANAGEMENT FUND, L.P. →\nCompany · ARCHDALE, NC · 2 filings · 3 people named\nNo change since 2026-12-20\nMark as seen\nStop watching\n\nThe d"
+  },
+  {
+   "name": "desktop lists 200",
+   "ok": true
+  },
+  {
+   "name": "desktop list /lists/states/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop list /lists/biggest-raises-after-an-action/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop list /lists/new-filings/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop list /lists/recently-linked/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop list /lists/repeat-raisers/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop list /lists/brokers-and-finders/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop list /lists/companies-with-flagged-people/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "desktop search links people without a page",
+   "ok": true,
+   "detail": [
+    "/person/?id=6965d282b054",
+    "/person/?id=76e216a65678",
+    "/person/?id=6dcc8d158cc3"
+   ]
+  },
+  {
+   "name": "desktop shared person page renders",
+   "ok": true,
+   "detail": "Seriescheck / People\nPerson\nMark A. Smith\n\nNamed on 63 offering filings for 1 issuer. Addresses given: Crestone, CO; New York, NY; Old Bethpage, NY.\n\n63\nFilings"
+  },
+  {
+   "name": "desktop method 200",
+   "ok": true
+  },
+  {
+   "name": "desktop theme toggle persists",
+   "ok": true,
+   "detail": {
+    "before": "light",
+    "after": "dark"
+   }
+  },
+  {
+   "name": "desktop 404 status",
+   "ok": true,
+   "detail": 404
+  },
+  {
+   "name": "phone home 200",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone search finds Mark Cuban",
+   "ok": true,
+   "detail": {
+    "q": "Mark Cuban",
+    "ms": 977,
+    "results": 5,
+    "links": [
+     "/p/mark-cuban-02b26c/",
+     "/person/?id=d968c2ba0a00",
+     "/person/?id=7f3e2fc24db5",
+     "/person/?id=16676d09a43e",
+     "/person/?id=d6d8d2432349"
+    ],
+    "text": "Mark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interests LLC\nMark Cuban →\nAtlanta, GA — 7 filings, 4 issuers, 2025–2026\nNo reviewed",
+    "url": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+   }
+  },
+  {
+   "name": "phone one-word search lists last names",
+   "ok": true,
+   "detail": "Everyone whose last name starts with Cuban. Add a first name to narrow it.\n\nMark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interest"
+  },
+  {
+   "name": "phone typo still finds Mark Cuban",
+   "ok": true,
+   "detail": "No exact match. These names are spelled a little differently. Check the city and years before relying on one.\n\nMark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforceme"
+  },
+  {
+   "name": "phone suffix ignored",
+   "ok": true,
+   "detail": "John W. Smith →\nChandler, AZ — 14 filings, 2 issuers, 2022–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · OSP Hamilton Holdings, LLC\n2023 · OSP Hamilton Management Aggregator, LLC\nJohn D. Smith →\nNew York, NY — 6 filings, 3 issuers, 2024–2026\nNo revie"
+  },
+  {
+   "name": "phone search URL updates for sharing",
+   "ok": true,
+   "detail": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+  },
+  {
+   "name": "phone company search finds Millennium",
+   "ok": true,
+   "detail": {
+    "q": "Millennium",
+    "ms": 928,
+    "results": 40,
+    "links": [
+     "/company/?cik=1145214",
+     "/company/?cik=1483434",
+     "/company/?cik=1365072",
+     "/company/?cik=1720837",
+     "/company/?cik=1524728"
+    ],
+    "text": "Millennium Global Estate LP →\nNEW YORK, NY — 17 offering filings (Form D), 2010–2026\nCIK 1145214 · 11 people named · SEC filings ↗\n1 person with a reviewed enforcement action\nMILLENNIUM SMC LLC →\nNEW YORK, NY — 17 offering filings (Form D), 2010–2026\nCIK 1483434 · 10 people named · SEC filings ↗\n1 p",
+    "url": "https://seriescheck.pages.dev/?type=co&q=Millennium"
+   }
+  },
+  {
+   "name": "phone enter key keeps page",
+   "ok": true,
+   "detail": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+  },
+  {
+   "name": "phone ?q= prefill runs search",
+   "ok": true
+  },
+  {
+   "name": "phone ?type=co prefill",
+   "ok": true
+  },
+  {
+   "name": "phone feed 200",
+   "ok": true
+  },
+  {
+   "name": "phone feed has cards",
+   "ok": true,
+   "detail": 167
+  },
+  {
+   "name": "phone feed empty message",
+   "ok": true
+  },
+  {
+   "name": "phone feed filters reflected in URL",
+   "ok": true,
+   "detail": "https://seriescheck.pages.dev/feed/?year=2024"
+  },
+  {
+   "name": "phone person /p/mark-cuban-02b26c/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Mark Cuban",
+    "actions": 2,
+    "csv": null,
+    "print": true,
+    "sw": 390,
+    "vw": 390,
+    "edgar": 7,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "phone person /p/israel-a-englander-437884/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Israel A. Englander",
+    "actions": 2,
+    "csv": null,
+    "print": true,
+    "sw": 390,
+    "vw": 390,
+    "edgar": 99,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "phone person /p/michael-s-collins-09349d/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Michael S. Collins",
+    "actions": 1,
+    "csv": null,
+    "print": true,
+    "sw": 390,
+    "vw": 390,
+    "edgar": 255,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "phone person /p/derek-l-copeland-15e0ab/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Derek L. Copeland",
+    "actions": 1,
+    "csv": null,
+    "print": true,
+    "sw": 390,
+    "vw": 390,
+    "edgar": 16,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "phone person /p/said-n-haidar-d0c9df/ ok",
+   "ok": true,
+   "detail": {
+    "h1": "Said N. Haidar",
+    "actions": 6,
+    "csv": null,
+    "print": true,
+    "sw": 390,
+    "vw": 390,
+    "edgar": 55,
+    "emptyHref": 0,
+    "status": 200,
+    "console": []
+   }
+  },
+  {
+   "name": "phone company check renders",
+   "ok": true,
+   "detail": "Seriescheck / Companies\nCompany check\nCAPITAL ASSET MANAGEMENT FUND, L.P.\n\nCIK 1461873 · ARCHDALE, NC · Form D · All filings on EDGAR →\n\n2\nOffering filings, 200"
+  },
+  {
+   "name": "phone watch adds nav count",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "phone watching page lists item",
+   "ok": true,
+   "detail": "No change\nCAPITAL ASSET MANAGEMENT FUND, L.P. →\nCompany · ARCHDALE, NC · 2 filings · 3 people named\nNo change since 2026-12-20\nMark as seen\nStop watching\n\nThe d"
+  },
+  {
+   "name": "phone lists 200",
+   "ok": true
+  },
+  {
+   "name": "phone list /lists/states/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone list /lists/biggest-raises-after-an-action/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone list /lists/new-filings/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone list /lists/recently-linked/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone list /lists/repeat-raisers/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone list /lists/brokers-and-finders/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone list /lists/companies-with-flagged-people/",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "phone search links people without a page",
+   "ok": true,
+   "detail": [
+    "/person/?id=6965d282b054",
+    "/person/?id=76e216a65678",
+    "/person/?id=6dcc8d158cc3"
+   ]
+  },
+  {
+   "name": "phone shared person page renders",
+   "ok": true,
+   "detail": "Seriescheck / People\nPerson\nMark A. Smith\n\nNamed on 63 offering filings for 1 issuer. Addresses given: Crestone, CO; New York, NY; Old Bethpage, NY.\n\n63\nFilings"
+  },
+  {
+   "name": "phone method 200",
+   "ok": true
+  },
+  {
+   "name": "phone theme toggle persists",
+   "ok": true,
+   "detail": {
+    "before": "light",
+    "after": "dark"
+   }
+  },
+  {
+   "name": "phone 404 status",
+   "ok": true,
+   "detail": 404
+  }
+ ],
+ "pages": {
+  "desktop:home": {
+   "console": [],
+   "failed": [],
+   "bytes": 88096,
+   "requests": 37
+  },
+  "desktop:prefill": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 34
+  },
+  "desktop:feed": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 9
+  },
+  "desktop:/p/mark-cuban-02b26c/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "desktop:issuer": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 7
+  },
+  "desktop:/p/israel-a-englander-437884/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 7
+  },
+  "desktop:/p/michael-s-collins-09349d/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "desktop:/p/derek-l-copeland-15e0ab/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 7
+  },
+  "desktop:/p/said-n-haidar-d0c9df/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 7
+  },
+  "desktop:company": {
+   "console": [],
+   "failed": [],
+   "bytes": 99,
+   "requests": 34
+  },
+  "desktop:lists": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 56
+  },
+  "desktop:person-dyn": {
+   "console": [],
+   "failed": [],
+   "bytes": 34749,
+   "requests": 28
+  },
+  "desktop:method": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 21
+  },
+  "phone:home": {
+   "console": [],
+   "failed": [],
+   "bytes": 88096,
+   "requests": 37
+  },
+  "phone:prefill": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 36
+  },
+  "phone:feed": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "phone:/p/mark-cuban-02b26c/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "phone:/p/israel-a-englander-437884/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "phone:/p/michael-s-collins-09349d/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 9
+  },
+  "phone:/p/derek-l-copeland-15e0ab/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "phone:/p/said-n-haidar-d0c9df/": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 8
+  },
+  "phone:company": {
+   "console": [],
+   "failed": [],
+   "bytes": 99,
+   "requests": 34
+  },
+  "phone:lists": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 61
+  },
+  "phone:person-dyn": {
+   "console": [],
+   "failed": [],
+   "bytes": 33,
+   "requests": 28
+  },
+  "phone:method": {
+   "console": [],
+   "failed": [],
+   "bytes": 0,
+   "requests": 20
+  }
+ },
+ "axe": {
+  "home": [],
+  "feed": [],
+  "person": [],
+  "issuer": [],
+  "company": [],
+  "watching": [],
+  "lists": [],
+  "person-dyn": [],
+  "method": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "n": 3,
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "sample": [
+     "li:nth-child(4) > span",
+     ".hl > span"
+    ]
+   }
+  ]
+ },
+ "http": {
+  "/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 22704,
+   "encoding": "br"
+  },
+  "/feed/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 512277,
+   "encoding": "br"
+  },
+  "/feed.xml": {
+   "status": 200,
+   "type": "application/xml",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 28606,
+   "encoding": "br"
+  },
+  "/sitemap.xml": {
+   "status": 200,
+   "type": "application/xml",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 1711459,
+   "encoding": "br"
+  },
+  "/robots.txt": {
+   "status": 200,
+   "type": "text/plain; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 93,
+   "encoding": "br"
+  },
+  "/data/reviewed-links.csv": {
+   "status": 200,
+   "type": "text/csv; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 737158,
+   "encoding": ""
+  },
+  "/data/raised-after-an-action.csv": {
+   "status": 200,
+   "type": "text/csv; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 70589,
+   "encoding": ""
+  },
+  "/search/index.json": {
+   "status": 200,
+   "type": "application/json",
+   "cache": "public, max-age=3600",
+   "bytes": 2202,
+   "encoding": "br"
+  },
+  "/search/co/index.json": {
+   "status": 200,
+   "type": "application/json",
+   "cache": "public, max-age=3600",
+   "bytes": 2827,
+   "encoding": "br"
+  },
+  "/stats.json": {
+   "status": 200,
+   "type": "application/json",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 211,
+   "encoding": "br"
+  },
+  "/style.css": {
+   "status": 200,
+   "type": "text/css; charset=utf-8",
+   "cache": "public, max-age=86400",
+   "bytes": 33562,
+   "encoding": "br"
+  },
+  "/app.js": {
+   "status": 200,
+   "type": "application/javascript",
+   "cache": "public, max-age=86400",
+   "bytes": 9777,
+   "encoding": "br"
+  },
+  "/img/og.png": {
+   "status": 200,
+   "type": "image/png",
+   "cache": "public, max-age=604800",
+   "bytes": 91562,
+   "encoding": ""
+  },
+  "/site.webmanifest": {
+   "status": 200,
+   "type": "application/manifest+json",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 381,
+   "encoding": "br"
+  },
+  "/favicon.ico": {
+   "status": 200,
+   "type": "image/vnd.microsoft.icon",
+   "cache": "public, max-age=604800",
+   "bytes": 3010,
+   "encoding": "br"
+  },
+  "/p/mark-cuban-02b26c/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 12915,
+   "encoding": "br"
+  },
+  "/d/meta.json": {
+   "status": 200,
+   "type": "application/json",
+   "cache": "public, max-age=3600",
+   "bytes": 33,
+   "encoding": ""
+  },
+  "/c/meta.json": {
+   "status": 200,
+   "type": "application/json",
+   "cache": "public, max-age=3600",
+   "bytes": 33,
+   "encoding": ""
+  },
+  "/lists/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 6090,
+   "encoding": "br"
+  },
+  "/watching/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "cache": "public, max-age=0, must-revalidate",
+   "bytes": 5518,
+   "encoding": "br"
+  },
+  "/watch.js": {
+   "status": 200,
+   "type": "application/javascript",
+   "cache": "public, max-age=86400",
+   "bytes": 8754,
+   "encoding": "br"
+  },
+  "/person.js": {
+   "status": 200,
+   "type": "application/javascript",
+   "cache": "public, max-age=86400",
+   "bytes": 14393,
+   "encoding": "br"
+  }
+ },
+ "search": {
+  "two names": {
+   "q": "John Smith",
+   "ms": 1194,
+   "results": 40,
+   "links": [
+    "/person/?id=ea02202eee66",
+    "/person/?id=751abf89519a",
+    "/person/?id=2ecc278a5448",
+    "/person/?id=f2f61a76c9c9",
+    "/person/?id=c40befac28a5"
+   ],
+   "text": "John W. Smith →\nChandler, AZ — 14 filings, 2 issuers, 2022–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · OSP Hamilton Holdings, LLC\n2023 · OSP Hamilton Management Aggregator, LLC\nJohn D. Smith →\nNew York, NY — 6 filings, 3 issuers, 2024–2026\nNo revie",
+   "url": "https://seriescheck.pages.dev/?q=John+Smith"
+  },
+  "reversed order": {
+   "q": "Smith John",
+   "ms": 878,
+   "results": 40,
+   "links": [
+    "/person/?id=ea02202eee66",
+    "/person/?id=751abf89519a",
+    "/person/?id=2ecc278a5448",
+    "/person/?id=f2f61a76c9c9",
+    "/person/?id=c40befac28a5"
+   ],
+   "text": "John W. Smith →\nChandler, AZ — 14 filings, 2 issuers, 2022–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · OSP Hamilton Holdings, LLC\n2023 · OSP Hamilton Management Aggregator, LLC\nJohn D. Smith →\nNew York, NY — 6 filings, 3 issuers, 2024–2026\nNo revie",
+   "url": "https://seriescheck.pages.dev/?q=Smith+John"
+  },
+  "famous person": {
+   "q": "Mark Cuban",
+   "ms": 977,
+   "results": 5,
+   "links": [
+    "/p/mark-cuban-02b26c/",
+    "/person/?id=d968c2ba0a00",
+    "/person/?id=7f3e2fc24db5",
+    "/person/?id=16676d09a43e",
+    "/person/?id=d6d8d2432349"
+   ],
+   "text": "Mark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interests LLC\nMark Cuban →\nAtlanta, GA — 7 filings, 4 issuers, 2025–2026\nNo reviewed",
+   "url": "https://seriescheck.pages.dev/?q=Mark+Cuban"
+  },
+  "single word": {
+   "q": "Cuban",
+   "ms": 765,
+   "results": 8,
+   "links": [
+    "/p/mark-cuban-02b26c/",
+    "/person/?id=d968c2ba0a00",
+    "/person/?id=b2368827d5ad",
+    "/person/?id=7f3e2fc24db5",
+    "/person/?id=16676d09a43e"
+   ],
+   "text": "Everyone whose last name starts with Cuban. Add a first name to narrow it.\n\nMark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interest",
+   "url": "https://seriescheck.pages.dev/?q=Cuban"
+  },
+  "suffix": {
+   "q": "John Smith Jr",
+   "ms": 940,
+   "results": 40,
+   "links": [
+    "/person/?id=ea02202eee66",
+    "/person/?id=751abf89519a",
+    "/person/?id=2ecc278a5448",
+    "/person/?id=f2f61a76c9c9",
+    "/person/?id=c40befac28a5"
+   ],
+   "text": "John W. Smith →\nChandler, AZ — 14 filings, 2 issuers, 2022–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · OSP Hamilton Holdings, LLC\n2023 · OSP Hamilton Management Aggregator, LLC\nJohn D. Smith →\nNew York, NY — 6 filings, 3 issuers, 2024–2026\nNo revie",
+   "url": "https://seriescheck.pages.dev/?q=John+Smith+Jr"
+  },
+  "lowercase": {
+   "q": "mark cuban",
+   "ms": 880,
+   "results": 5,
+   "links": [
+    "/p/mark-cuban-02b26c/",
+    "/person/?id=d968c2ba0a00",
+    "/person/?id=7f3e2fc24db5",
+    "/person/?id=16676d09a43e",
+    "/person/?id=d6d8d2432349"
+   ],
+   "text": "Mark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforcement actions\n2022 · Fireside Interests LLC\nMark Cuban →\nAtlanta, GA — 7 filings, 4 issuers, 2025–2026\nNo reviewed",
+   "url": "https://seriescheck.pages.dev/?q=mark+cuban"
+  },
+  "accent": {
+   "q": "José Garcia",
+   "ms": 990,
+   "results": 15,
+   "links": [
+    "/person/?id=a7e0aa74b682",
+    "/person/?id=4afe937af7e2",
+    "/person/?id=0972a6ae16d3",
+    "/person/?id=02e405f15886",
+    "/person/?id=2c2b34d1b663"
+   ],
+   "text": "Jose M. Garcia →\nVancouver, A1 — 6 filings, 1 issuer, 2022–2025\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2025 · SILVER X MINING CORP.\nJose A. Garcia →\nNorth Miami, FL — 5 filings, 1 issuer, 2010–2012\nNo reviewed enforcement action linked to this name. What ",
+   "url": "https://seriescheck.pages.dev/?q=Jos%C3%A9+Garcia"
+  },
+  "hyphen": {
+   "q": "Mary Smith-Jones",
+   "ms": 1084,
+   "results": 36,
+   "links": [
+    "/person/?id=389a94558f79",
+    "/person/?id=320134269487",
+    "/person/?id=447e87a8c88a",
+    "/person/?id=1996b58ce9a5",
+    "/person/?id=76936029d5b1"
+   ],
+   "text": "No exact match. These names are spelled a little differently. Check the city and years before relying on one.\n\nMark E. Jones Iii →\nHouston, TX · Scottsdale, AZ — 14 filings, 2 issuers, 2009–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · TriStar Gold I",
+   "url": "https://seriescheck.pages.dev/?q=Mary+Smith-Jones"
+  },
+  "typo": {
+   "q": "Mark Cubann",
+   "ms": 899,
+   "results": 5,
+   "links": [
+    "/p/mark-cuban-02b26c/",
+    "/person/?id=d968c2ba0a00",
+    "/person/?id=7f3e2fc24db5",
+    "/person/?id=16676d09a43e",
+    "/person/?id=d6d8d2432349"
+   ],
+   "text": "No exact match. These names are spelled a little differently. Check the city and years before relying on one.\n\nMark Cuban →\nDallas, TX — 1 filing, 1 issuer, 2022–2022\n2 reviewed enforcement actions · latest 2013 · won by the defendant or dismissed · no substantive action counted\n2 reviewed enforceme",
+   "url": "https://seriescheck.pages.dev/?q=Mark+Cubann"
+  },
+  "nickname": {
+   "q": "Bob Smith",
+   "ms": 875,
+   "results": 5,
+   "links": [
+    "/person/?id=5e521b724c33",
+    "/person/?id=58c482018182",
+    "/person/?id=1ddefcc4fd45",
+    "/person/?id=4da7de973bec",
+    "/person/?id=3f67cbc70814"
+   ],
+   "text": "Bob J. Smith →\nVienna, VA — 4 filings, 1 issuer, 2011–2013\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2013 · Moasis Global LLC\nBob Smith →\nRowlett, TX — 1 filing, 1 issuer, 2009–2009\nNo reviewed enforcement action linked to this name. What this does and doesn",
+   "url": "https://seriescheck.pages.dev/?q=Bob+Smith"
+  },
+  "middle initial": {
+   "q": "John A. Smith",
+   "ms": 944,
+   "results": 9,
+   "links": [
+    "/person/?id=ea02202eee66",
+    "/person/?id=2ca9eb247ec5",
+    "/person/?id=e43f52f9e0e8",
+    "/person/?id=f06c6272e4fc",
+    "/person/?id=7796e88c03b1"
+   ],
+   "text": "John W. Smith →\nChandler, AZ — 14 filings, 2 issuers, 2022–2023\nNo reviewed enforcement action linked to this name. What this does and doesn't mean\n2023 · OSP Hamilton Holdings, LLC\n2023 · OSP Hamilton Management Aggregator, LLC\nJohn B. Smith →\nScottsdale, AZ — 4 filings, 1 issuer, 2022–2025\nNo revi",
+   "url": "https://seriescheck.pages.dev/?q=John+A.+Smith"
+  },
+  "no such person": {
+   "q": "Zzqx Qqzz",
+   "ms": 901,
+   "results": 0,
+   "links": [],
+   "text": "No one named Zzqx Qqzz appears in the Form D data loaded so far. That does not mean the person has never raised money: Form D is filed by companies, and names are spelled as the filer typed them.",
+   "url": "https://seriescheck.pages.dev/?q=Zzqx+Qqzz"
+  }
+ },
+ "search_co": {
+  "prefix": {
+   "q": "Fireside",
+   "ms": 890,
+   "results": 18,
+   "links": [
+    "/company/?cik=1919195",
+    "/company/?cik=1783939",
+    "/company/?cik=2081194",
+    "/company/?cik=2087045",
+    "/company/?cik=1902052"
+   ],
+   "text": "Fireside Interests LLC →\nDALLAS, TX — 1 offering filing (Form D), 2022\nCIK 1919195 · 2 people named · people graph · SEC filings ↗\n1 person with a reviewed enforcement action\nFireside Real Estate Partners IV LP →\nEDWARDSVILLE, IL — 3 offering filings (Form D), 2019–2021\nCIK 1783939 · 3 people named ",
+   "url": "https://seriescheck.pages.dev/?type=co&q=Fireside"
+  },
+  "the prefix": {
+   "q": "The Fireside",
+   "ms": 918,
+   "results": 18,
+   "links": [
+    "/company/?cik=1919195",
+    "/company/?cik=1783939",
+    "/company/?cik=2081194",
+    "/company/?cik=2087045",
+    "/company/?cik=1902052"
+   ],
+   "text": "Fireside Interests LLC →\nDALLAS, TX — 1 offering filing (Form D), 2022\nCIK 1919195 · 2 people named · people graph · SEC filings ↗\n1 person with a reviewed enforcement action\nFireside Real Estate Partners IV LP →\nEDWARDSVILLE, IL — 3 offering filings (Form D), 2019–2021\nCIK 1783939 · 3 people named ",
+   "url": "https://seriescheck.pages.dev/?type=co&q=The+Fireside"
+  },
+  "second word": {
+   "q": "Capital Partners",
+   "ms": 1029,
+   "results": 17,
+   "links": [
+    "/company/?cik=1537678",
+    "/company/?cik=1753842",
+    "/company/?cik=1593999",
+    "/company/?cik=1600091",
+    "/company/?cik=1688023"
+   ],
+   "text": "CAPITAL PARTNERS PRIVATE EQUITY INCOME FUND II, L.P. →\nGREENWICH, CT — 3 offering filings (Form D), 2011–2014\nCIK 1537678 · 1 person named · SEC filings ↗\nCapital Partners Alternative Income & Growth Fund, LLC →\nTANNERSVILLE, PA — 2 offering filings (Form D), 2018–2019\nCIK 1753842 · SEC filings ↗\nCa",
+   "url": "https://seriescheck.pages.dev/?type=co&q=Capital+Partners"
+  },
+  "short": {
+   "q": "Ac",
+   "ms": 699,
+   "results": 0,
+   "links": [],
+   "text": "Type at least three letters of the name.",
+   "url": "https://seriescheck.pages.dev/?type=co&q=Ac"
+  },
+  "llc": {
+   "q": "Acme LLC",
+   "ms": 848,
+   "results": 0,
+   "links": [],
+   "text": "No company or fund starting with Acme LLC appears in the Form D, Form C or Reg A data loaded so far. Search uses the start of the name as the issuer filed it, so try the first word of the legal name.",
+   "url": "https://seriescheck.pages.dev/?type=co&q=Acme+LLC"
+  },
+  "fund": {
+   "q": "Millennium",
+   "ms": 928,
+   "results": 40,
+   "links": [
+    "/company/?cik=1145214",
+    "/company/?cik=1483434",
+    "/company/?cik=1365072",
+    "/company/?cik=1720837",
+    "/company/?cik=1524728"
+   ],
+   "text": "Millennium Global Estate LP →\nNEW YORK, NY — 17 offering filings (Form D), 2010–2026\nCIK 1145214 · 11 people named · SEC filings ↗\n1 person with a reviewed enforcement action\nMILLENNIUM SMC LLC →\nNEW YORK, NY — 17 offering filings (Form D), 2010–2026\nCIK 1483434 · 10 people named · SEC filings ↗\n1 p",
+   "url": "https://seriescheck.pages.dev/?type=co&q=Millennium"
+  }
+ },
+ "feed": {
+  "total": 167,
+  "kinds": {
+   "All": [
+    30,
+    "167 people"
+   ],
+   "Court cases": [
+    30,
+    "81 people"
+   ],
+   "SEC orders": [
+    30,
+    "100 people"
+   ],
+   "Texas orders": [
+    3,
+    "3 people"
+   ],
+   "California orders": [
+    1,
+    "1 person"
+   ]
+  },
+  "years": {
+   "2024": 28,
+   "2025": 29,
+   "2026": 23,
+   "any": 30
+  },
+  "url_with_year": "https://seriescheck.pages.dev/feed/?year=2024",
+  "mins": {
+   "0": 30,
+   "1000000": 30,
+   "10000000": 30,
+   "100000000": 30
+  },
+  "r506": 30,
+  "sorts": {
+   "latest": [
+    "Michael S. Collins",
+    "Derek L. Copeland",
+    "Said N. Haidar"
+   ],
+   "sold": [
+    "Robert L. Goldstein",
+    "Scott Burg",
+    "James Parsons"
+   ],
+   "gap": [
+    "Derek L. Copeland",
+    "Himalaya Rao-Potlapally",
+    "Scott Burg"
+   ],
+   "name": [
+    "Afshin Mohebbi",
+    "Alfred C. Ludlum, Iii",
+    "Alfred R. Berkeley, Iii"
+   ]
+  },
+  "none_shown": true,
+  "url_after_filter": "https://seriescheck.pages.dev/feed/?sort=name"
+ },
+ "person": {
+  "/p/mark-cuban-02b26c/": {
+   "h1": "Mark Cuban",
+   "actions": 2,
+   "csv": null,
+   "print": true,
+   "sw": 390,
+   "vw": 390,
+   "edgar": 7,
+   "emptyHref": 0,
+   "status": 200
+  },
+  "/p/israel-a-englander-437884/": {
+   "h1": "Israel A. Englander",
+   "actions": 2,
+   "csv": null,
+   "print": true,
+   "sw": 390,
+   "vw": 390,
+   "edgar": 99,
+   "emptyHref": 0,
+   "status": 200
+  },
+  "/p/michael-s-collins-09349d/": {
+   "h1": "Michael S. Collins",
+   "actions": 1,
+   "csv": null,
+   "print": true,
+   "sw": 390,
+   "vw": 390,
+   "edgar": 255,
+   "emptyHref": 0,
+   "status": 200
+  },
+  "/p/derek-l-copeland-15e0ab/": {
+   "h1": "Derek L. Copeland",
+   "actions": 1,
+   "csv": null,
+   "print": true,
+   "sw": 390,
+   "vw": 390,
+   "edgar": 16,
+   "emptyHref": 0,
+   "status": 200
+  },
+  "/p/said-n-haidar-d0c9df/": {
+   "h1": "Said N. Haidar",
+   "actions": 6,
+   "csv": null,
+   "print": true,
+   "sw": 390,
+   "vw": 390,
+   "edgar": 55,
+   "emptyHref": 0,
+   "status": 200
+  }
+ },
+ "issuer": {
+  "url": "/i/1919195/",
+  "status": 200,
+  "people": 1
+ }
+}
