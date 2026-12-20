@@ -186,7 +186,7 @@ def shell_pages() -> int:
 <label class="btn btn-line">Import list<input type="file" accept="application/json" data-import hidden></label>
 <button class="btn btn-line" type="button" data-seen-all>Mark all as seen</button></div>
 </div></section>
-<section class="block"><div class="wrap" data-watching><p class="muted">Loading…</p></div></section>""",
+<section class="block"><div class="wrap" data-watching aria-live="polite"><p class="muted">Loading…</p></div></section>""",
                      "People and companies you are watching on Seriescheck."),
     }
     for slug, (title, path, body, desc) in pages.items():

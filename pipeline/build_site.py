@@ -222,8 +222,9 @@ def page(title: str, body: str, *, description: str = "", path: str = "") -> str
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/style.css">
 </head><body>
+<a class="skip" href="#main">Skip to content</a>
 {NAV}
-<main>{body}</main>
+<main id="main" tabindex="-1">{body}</main>
 {FOOTER}
 <script src="/app.js" defer></script>
 <script src="/watch.js" defer></script>
@@ -343,7 +344,7 @@ def recipients_block(recs: list[dict], recipients: dict, offering: dict, rec_act
         if acts:
             who += "".join(
                 f'<div class="small" style="margin-top:6px"><span class="flag">Reviewed enforcement action</span> '
-                f'<a href="{escape(a["url"])}" rel="noopener">{escape(a["release_no"])}</a> · {escape(a["date"])}'
+                f'<a href="{escape(a["url"])}" rel="noopener"><span translate="no">{escape(a["release_no"])}</span></a> · {escape(a["date"])}'
                 f'<div class="muted">{escape(a["decision"].get("reason", ""))}</div></div>' for a in acts)
         rows.append(f"<tr><td>{who}</td><td>{bd}</td><td>{escape(e['place'])}</td><td class='num'>{e['n']}</td></tr>")
     return (totals + '<div class="scroll-x"><table class="table"><thead><tr><th>Paid to</th><th>Broker-dealer</th><th>Location</th>'
@@ -499,7 +500,7 @@ def actions_block(acts: list[dict]) -> str:
     for a in acts:
         d = a["decision"]
         items.append(
-            f'<div class="action"><div class="when">{escape(a["date"])} · {kind_label(a["kind"])} {escape(a["release_no"])}</div>'
+            f'<div class="action"><div class="when">{escape(a["date"])} · {kind_label(a["kind"])} <span translate="no">{escape(a["release_no"])}</span></div>'
             f'<h3>{escape(a["respondents"])}</h3>{label_html(a)}'
             f'<a class="src" href="{escape(a["url"])}" rel="noopener">{"Read the SEC record" if a["kind"] in ("litigation", "admin") else "Read the state order"} →</a>'
             f'<div class="why"><b>Why this is linked:</b> {escape(d.get("reason", ""))}'
@@ -558,7 +559,7 @@ def person_page(p: dict, recs: list[dict], acts: list[dict], offering: dict, iss
 <h1 class="h-l" style="margin-top:18px">{escape(p['name'])}</h1>
 <p class="lede">{escape(summary)}{' Addresses given: ' + escape('; '.join(places[:4])) + '.' if places else ''}</p>
 <div class="facts">
-  <div class="fact"><b>{p['n_filings']}</b><span>Form D filings</span></div>
+  <div class="fact"><b>{p['n_filings']}</b><span>Offering filings</span></div>
   <div class="fact"><b>{p['n_issuers']}</b><span>Issuers</span></div>
   <div class="fact"><b>{p['first_date'][:4] if p['first_date'][:4] == p['last_date'][:4] else p['first_date'][:4] + '–' + p['last_date'][2:4]}</b><span>Years named</span></div>
   <div class="fact{' hl' if acts else ''}"><b>{len(acts)}</b><span>Reviewed enforcement actions</span></div>
@@ -595,7 +596,7 @@ def issuer_page(cik: str, name: str, people: list[tuple[dict, bool]]) -> str:
 <div class="crumbs"><a href="/">Seriescheck</a> / Issuers</div>
 <span class="label">Issuer</span>
 <h1 class="h-m" style="margin-top:18px;max-width:20em">{escape(name)}</h1>
-<p class="lede">CIK {int(cik)} · <a href="{edgar_company_url(cik)}" rel="noopener">All its Form D filings on EDGAR →</a></p>
+<p class="lede">CIK <span translate="no">{int(cik)}</span> · <a href="{edgar_company_url(cik)}" rel="noopener">All its Form D filings on EDGAR →</a></p>
 <div class="tools no-print"><a class="btn btn-blue" href="/company/?cik={int(cik)}">Full company check <span>→</span></a>
 <button class="btn btn-line" type="button" data-watch="c:{int(cik)}" data-name="{escape(name)}" data-url="/company/?cik={int(cik)}">Watch this company</button></div>
 </div></section>
@@ -768,7 +769,7 @@ action is not by itself improper; whether Rule 506(d) applied depends on the act
   {chk}
   <select name="sort" aria-label="Sort"><option value="latest">Newest raise</option><option value="sold">Most sold</option><option value="gap">Soonest after action</option><option value="name">Name</option></select>
 </form>
-<p class="count muted small" data-count>{len(people)} people</p>
+<p class="count muted small" data-count role="status" aria-live="polite">{len(people)} people</p>
 <div class="pcards" data-cards>{cards}</div>
 <div class="empty" data-none hidden>No one matches these filters.</div>
 </div></section>
