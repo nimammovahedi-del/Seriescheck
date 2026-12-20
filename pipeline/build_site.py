@@ -712,7 +712,10 @@ def year_bars(people: list[dict]) -> str:
     cols = "".join(
         f'<div class="col"><i style="height:{max(2, 100 * by[str(y)] / top):.1f}%" data-t="{y}: {money(str(by[str(y)]))} sold, {n[str(y)]} filings"></i><span>{str(y)[2:] if len(ys) > 8 else y}</span></div>'
         for y in ys)
-    return f'<div class="vbars">{cols}</div>'
+    rows = "".join(f'<tr><td>{y}</td><td class="num">{money(str(by[str(y)]))}</td><td class="num">{n[str(y)]}</td></tr>' for y in ys)
+    return (f'<div class="vbars" aria-hidden="true">{cols}</div>'
+            f'<details class="more"><summary>Numbers behind this chart</summary><div><table class="table"><thead><tr>'
+            f'<th scope="col">Year</th><th scope="col">Sold</th><th scope="col">Filings</th></tr></thead><tbody>{rows}</tbody></table></div></details>')
 
 
 def gap_hist(people: list[dict]) -> str:
