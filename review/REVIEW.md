@@ -22,6 +22,10 @@ Confirm only when the record itself supports it with at least one of:
   and the name, including any middle initial, matches;
 - the record gives a role or business that matches the Form D filings.
 
+A large city is weak evidence. When the city is one of the biggest in the
+country and the name is a common one, also look for a company, role, age or
+middle initial that ties the two together. If nothing does, choose `unsure`.
+
 Reject when the record places the person elsewhere, gives a different middle
 name, or describes a business with no link to the Form D issuers. When unsure,
 choose `unsure`. Unsure pairs are never published.
